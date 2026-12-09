@@ -21,5 +21,6 @@ texts are in `LICENSES/`. A project that adopts als keeps its own
 | wizard | mattpocock/skills@58af1d77d729 | MIT | no |
 | writing-for-agents | mattpocock/skills@58af1d77d729 | MIT | no |
 | html | anthropics/skills@6e83444fface (frontend-design), cathrynlavery/diagram-design@8a6398c954b6 | Apache-2.0, MIT | made project-neutral: browser or phone, project tokens, desktop-window frames |
-| after-action | ours (tsyk) | | |
+| retro | mattpocock/skills@58af1d77d729 | MIT | reads the session from `als session`; files lessons by category and level; triggers for the stop hook |
+| implement | mattpocock/skills@58af1d77d729 | MIT | model-invoked; routes through design note, tdd, checks, code-review, retro, pr |
 | commit | ours (tsyk) | | |

@@ -1,8 +1,12 @@
 {
   "hooks": {
     "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/node_modules/als/bin/als.mjs\" record" }] }],
+    "PreToolUse": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/node_modules/als/bin/als.mjs\" gate" }] }],
     "PostToolUse": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/node_modules/als/bin/als.mjs\" record" }] }],
     "PostToolUseFailure": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/node_modules/als/bin/als.mjs\" record" }] }],
-    "Stop": [{ "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/node_modules/als/bin/als.mjs\" record" }] }]
+    "Stop": [{ "hooks": [
+      { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/node_modules/als/bin/als.mjs\" record" },
+      { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/node_modules/als/bin/als.mjs\" stop" }
+    ] }]
   }
 }

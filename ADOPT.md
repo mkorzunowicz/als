@@ -1,60 +1,81 @@
 # Adopting als in a project
 
-For the agent doing it. The user said something like "adopt als from `node_modules/als/ADOPT.md`". You bring in four things, each owned by the project afterwards: the **recorder** (Claude Code hooks), the **skills** and the `checks` agent, **stack guides** for the project's technologies, and an **AGENTS.md** with its rule catalog. `<als>` below is `node_modules/als`.
+For the agent doing it. The user said something like "adopt als from `node_modules/als/ADOPT.md`". `<als>` below is `node_modules/als`. Work on a branch; merge into what the project already has instead of overwriting it, and ask before replacing anything.
 
-Work on a branch. Ask before overwriting anything the project already has; merge into it instead.
+**The lesson this kit is built on:** a skill that nothing routes to does not get used. Its description is a hint the agent may or may not act on, and in measured sessions the hints lost most of the time. So adoption's real work is **wiring**: every skill the project keeps gets a **route** that makes it fire at its moment, and you prove each route before handing over.
+
+| Route | How it fires | For |
+|---|---|---|
+| **gate** | a catalog rule at level `jit` (refused once with the reason) or `enforced` (refused until done), applied by `als gate` before the tool call | a skill or guide tied to a call the gate can see: an edit to certain files, `gh pr`, a commit, `npx als propose` |
+| **stop** | the Stop hook holds the agent's finish once | `retro`, after a session with a lesson |
+| **implement** | a step of the `implement` skill, which AGENTS.md routes every build request to | `tdd`, `code-review`, the checks, `commit`, `pr` |
+| **pointer** | a line in AGENTS.md naming the condition | guides and skills with no gateable moment (a mockup before a visible change) |
+| **user** | the user types `/name` | everything else |
 
 ## 1. Survey
 
-Read the project before changing it: `package.json` (scripts, dependencies, engines), lockfile, config files (`tsconfig*`, bundler, Electron Forge or electron-builder, linters, test runners), the source layout, an existing `AGENTS.md` / `CLAUDE.md` / `.claude/`, the git remote and how issues are tracked, and the theme source if there is a UI.
+Read the project: `package.json` (scripts, dependencies, engines), lockfile, config (`tsconfig*`, bundler, Electron Forge or electron-builder, linters, test runners), the source layout, an existing `AGENTS.md` / `CLAUDE.md` / `.claude/`, the git remote and tracker, the theme source if there is a UI. Then read `.agent/als/events/` and `npx als session` if the project has sessions already: what agents actually did here is the best evidence for what to wire.
 
-Write down in your reply: the **stacks** (language, framework, runtimes, ML runtime or API), the **check commands** (typecheck, tests, lint) and whether each passes today, the **tracker**, the **layout** (which folders hold which process or layer), and what already exists that the kit would duplicate.
+Write in your reply: the **stacks**, the **check commands** and whether each passes today, the **tracker**, the **layout** (which folders hold which process or layer, which are tests), and **what already exists** (an earlier adoption included: then follow *Upgrading* below instead).
 
-**Done when** every item has an answer, "none" included. A new, near-empty project is fine: then the survey is what the user plans, so ask them for the stacks.
+**Done when** every item has an answer, "none" included. For a near-empty project, ask the user for the stacks.
 
-## 2. The recorder
+## 2. Recorder and hooks
 
-1. `npm i -D github:mkorzunowicz/als` (done already when you are reading this from `node_modules`).
-2. Merge `<als>/template/claude-settings.json` into `.claude/settings.json`: add its hook entries next to any the project has; keep everything else.
-3. `.agent/` goes in `.gitignore` (sessions and reports are local).
+1. `npm i -D github:mkorzunowicz/als` (already done if you are reading this from `node_modules`).
+2. Merge `<als>/template/claude-settings.json` into `.claude/settings.json`: its hooks record (`record`), gate (`gate`) and ask for the retro (`stop`). Keep the project's own hooks.
+3. `.agent/` in `.gitignore`.
 
-Skip step 2 when the project runs inside the tsyk overlay: it records sessions itself, and both would count every call twice.
+Under the tsyk overlay, leave out the `record` entries (the overlay records sessions itself); keep `gate` and `stop`.
 
-**Done when** a test call shows up: run `ls` with your shell tool, then `npx als rules` fails only for the missing catalog (step 5) and `.agent/als/events/` holds a file. Hooks load at session start, so in a session that started before step 2 this check waits for the next session; say so.
+**Done when** `.claude/settings.json` parses and holds all four hook events. Hooks load at session start: the live check is in step 6.
 
-## 3. Skills and the checks agent
+## 3. Skills
 
-Copy `<als>/skills/*` to `.claude/skills/` and `<als>/agents/checks.md` to `.claude/agents/`. A skill the project already has under the same name: diff them and ask which wins. Drop skills the project will not use (a library without docs needs no `perfect-docs`), and say which.
+Copy `<als>/skills/*` to `.claude/skills/` and `<als>/agents/checks.md` to `.claude/agents/`; a same-named skill the project has already: diff and ask. Drop skills the project will not use, and say which. Write `.claude/skills/SOURCES.md` (`| <skill> | als@<version> | changed: no |` per skill) and copy `<als>/LICENSES` beside it.
 
-Then write `.claude/skills/SOURCES.md`: one row per copied skill, `| <skill> | als@<version from <als>/package.json> | <changed: no> |`, and copy `<als>/LICENSES` next to it. That row is how a later update knows what to carry over (see Updating).
+Fit each copy: a command, folder or tracker the project lacks gets the project's own, and its row says `changed: <what>`. Sharpen each kept skill's **description** with the project's words for its trigger (an Electron app says "main process" and "IPC", not "backend"): the description is what the agent sees.
 
-Read each copied skill once for project specifics that no longer hold (a command, a folder, a tracker) and fix them in the copy, marking the row `changed: <what>`.
-
-**Done when** every skill in `.claude/skills/` has a row, and none names a tool, path or command the project lacks.
+**Done when** every skill has a row and none names a tool, path or command the project lacks.
 
 ## 4. Stack guides
 
-A **stack guide** is `docs/agents/<stack>.md`: the hazards an agent walks into in that technology, written for this project. One per stack from the survey.
+A **stack guide** is `docs/agents/<stack>.md`: the hazards an agent walks into in that technology, written for this project.
 
-- A seed exists in `<als>/stacks/` (Electron, TypeScript, ML today): copy it, then check every line against the project: its versions, its build tool, its process layout, what it already enforces (a lint rule makes a line redundant). Rewrite generic lines in the project's own names ("the IPC channel module" becomes `src/shared/ipc.ts`), delete what cannot happen here, add what the survey showed that the seed misses.
-- No seed: write one in the same shape, from the technology's official docs (the `research` skill), not from memory. Hazards only, each a line an agent could act on; no tutorial.
+- A seed in `<als>/stacks/` (Electron, TypeScript, ML): copy it, then hold every line against the project (its versions, build tool, process layout, what its lint already enforces). Rewrite generic lines in the project's names ("the IPC channel module" becomes `src/shared/ipc.ts`), delete what cannot happen here, add what the survey showed.
+- No seed: write one in the same shape from the technology's official docs (`research` skill), not memory. Hazards only.
 
-**Done when** each line of each guide is true for this project and names something an agent could get wrong; the length does not matter. Offer the user any new seed back for `<als>/stacks/`.
+Then sort each hazard: **mechanical** (a fixed pattern a lint rule, type or test can see: `nodeIntegration: true`, a channel name outside the channel module) becomes a check now (a lint rule, a test) or a line in the catalog at `enforced`; a **judgement call** tied to editing certain files becomes the guide's catalog rule at `jit`; the rest stays prose in the guide.
 
-## 5. AGENTS.md and the rule catalog
+**Done when** each line is true for this project, and each mechanical hazard has its check or catalog rule. Offer new seeds back to `<als>/stacks/`.
 
-1. Fill `<als>/template/AGENTS.md` into `AGENTS.md` (and `<als>/template/CLAUDE.md`, which only imports it, when there is no `CLAUDE.md`). Every `{{SLOT}}` is filled from the survey or its line deleted. An existing AGENTS.md: keep its rules and merge the template's sections around them; show the user the result before committing.
-   - **Read before working on**: one line per stack guide, worded with the area it covers: "**Main process or IPC** → `docs/agents/electron.md`".
-   - **Stack tripwires**: only the hazards worth a check *every* time (an IPC change, a native module, a model swap without an eval). The rest stay in the guides.
-   - With no baseline-diff script, the Done section names the check commands and drops the baseline sentence; offer to write one later.
-2. Copy `<als>/template/rules.json` to `docs/agents/rules.json`, then fit it: the `edit-source` situation's `file` regex to the real source folders, each rule's `target` to where the skill or doc now lives (`.claude/skills/<name>/SKILL.md`). Add one rule per stack guide: a `guide`, its situation an edit to the files that guide covers, its check `{ "before": { "tools": ["Read"], "file": "docs/agents/<stack>\\.md$" } }`. Add a rule for each stack tripwire you can measure; one you cannot gets `"check": null` and a situation with `"when": null`.
+## 5. AGENTS.md and the catalog
 
-**Done when** every rule in the catalog points at a line that exists in AGENTS.md, a skill or a guide, and `npx als knowledge` writes `.agent/reports/als-knowledge.html` without an error.
+1. Fill `<als>/template/AGENTS.md` into `AGENTS.md` (plus `<als>/template/CLAUDE.md` when there is no `CLAUDE.md`). Every `{{SLOT}}` filled from the survey or its line deleted; an existing AGENTS.md keeps its rules, merged into the template's sections, shown to the user before committing. AGENTS.md holds pointers and the tripwires; the reference goes to guides.
+2. Copy `<als>/template/rules.json` to `docs/agents/rules.json` and fit it: `edit-source` and `edit-agent-docs` to the real folders (tests excluded), each `target` to where its file now lives. Add each stack guide's rules from step 4. Give every kept skill a route from the table above; a skill with none is `user`-only, which is fine when it is a tool the user reaches for (`grilling`, `wizard`).
 
-## 6. Hand over
+Start levels at `jit` for skills and guides and `enforced` for safety (secrets) and for `retro-before-filing`; the retro raises a `jit` rule to `enforced` when sessions keep breaking it. A level higher than the evidence turns the gate into friction the agent routes around.
 
-Commit in two or three commits (recorder and skills; guides; AGENTS.md and catalog), following the `commit` skill. Tell the user: which skills you dropped, which stack guides you wrote and from what, which tripwires you chose, and that the knowledge map fills as sessions run, with a link to it. Point them at `npx als knowledge` to refresh it, and at the Inbox for what agents propose.
+**Done when** every rule points at a line that exists, every kept skill has a route, and `npx als knowledge` writes `.agent/reports/als-knowledge.html`.
 
-## Updating
+## 6. Prove the wiring
 
-`npm update als`, then for each row in `.claude/skills/SOURCES.md`: `diff` the project's copy against `<als>/skills/<name>`. A row marked `changed: no` takes the new version whole; a changed one gets the upstream change carried in by hand. Bump the row's version. Stack guides and AGENTS.md are the project's own: read `<als>/stacks/` and `<als>/template/` for ideas, never copy over them.
+For every gated rule, `npx als try <Tool> <path or command>` with a call that should trip it (`npx als try Edit src/main/ipc.ts`, `npx als try Bash "gh pr create"`) prints the rule and its reason; one that should not prints `passes`. Fix the situation's matcher until both hold. Then, in a new session (hooks load at start), make one source edit without `tdd`: the gate's refusal is the end-to-end proof; `.agent/als/events/` gains a file.
+
+**Done when** every gated rule has a tripping and a passing `als try` in your reply, and the live refusal happened (or you say it waits for the next session).
+
+## 7. Hand over
+
+Commit in three commits (hooks and skills; guides and checks; AGENTS.md and catalog), by the `commit` skill. Tell the user the route of each skill as a short table, the stack guides and what they came from, the levels you chose and why, and how to see it work: the gate's refusals in the chat, the retro at the end of a bumpy session, `npx als knowledge` for the map, the Inbox for what agents propose.
+
+## Upgrading
+
+`npm update als`, then read `<als>/CHANGELOG.md` from the version in `.claude/skills/SOURCES.md` on, and:
+
+1. **Skills**: for each row, `diff` the project's copy against `<als>/skills/<name>`. `changed: no` takes the new version whole; a changed one gets the upstream change carried in by hand. New skills in the kit: copy them and give each a route. Removed ones: remove them. Bump the rows.
+2. **Hooks**: merge new entries from `<als>/template/claude-settings.json`.
+3. **Catalog**: add the template's new situations and rules that fit (keep the project's levels and matchers); a rule whose target skill was removed moves to the replacement or is retired.
+4. **AGENTS.md**: the template's new tripwires, merged into the project's wording.
+5. Step 6 again for every rule you added or changed.
+
+Stack guides and AGENTS.md are the project's own: read `<als>/stacks/` and `<als>/template/` for ideas, never copy over them.

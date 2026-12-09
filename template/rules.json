@@ -2,13 +2,44 @@
   "version": 1,
   "situations": [
     { "id": "commit", "label": "Commit or push", "when": { "cmd": "^git (commit|push|tag)$" } },
+    { "id": "open-pr", "label": "Open a PR", "when": { "cmd": "^gh pr$" } },
     { "id": "run-check", "label": "Run a check", "when": { "class": ["test", "typecheck", "lint", "check"] } },
     { "id": "read-secrets", "label": "Read a secrets file", "when": { "tools": ["Read"], "file": "(^|/)(\\.env(\\.(?!example$)[^/]+)?|[^/]+\\.(pem|p8|key))$" } },
-    { "id": "edit-source", "label": "Edit source code", "when": { "tools": ["Edit", "Write", "MultiEdit"], "file": "^(src|app|lib|packages)/.*\\.(ts|tsx|js|mjs|py)$" } },
+    { "id": "edit-source", "label": "Edit source code", "when": { "tools": ["Edit", "Write", "MultiEdit"], "file": "^(src|app|lib|packages)/(?!.*\\.(test|spec)\\.).*\\.(ts|tsx|js|mjs|py)$" } },
+    { "id": "edit-agent-docs", "label": "Write a doc an agent reads", "when": { "tools": ["Edit", "Write", "MultiEdit"], "file": "^(AGENTS\\.md|CLAUDE\\.md|\\.claude/skills/.*\\.md|docs/agents/.*\\.md)$" } },
+    { "id": "file-lesson", "label": "File a lesson", "when": { "cmd": "^als (propose|plus)$" } },
     { "id": "visible-ui-change", "label": "A visible UI change", "when": null },
     { "id": "new-module", "label": "Create a module", "when": null }
   ],
   "rules": [
+    {
+      "id": "test-first", "kind": "skill", "short": "Test first", "level": "jit", "status": "active",
+      "title": "Load tdd (the implement skill does) before changing source code",
+      "situation": "edit-source", "target": ".claude/skills/tdd/SKILL.md", "source": "AGENTS.md › Tripwires (implement)",
+      "followedMeans": "The tdd skill was loaded in the session before the first source edit.",
+      "check": { "before": { "skill": "tdd" } }
+    },
+    {
+      "id": "review-before-pr", "kind": "skill", "short": "Review first", "level": "jit", "status": "active",
+      "title": "Run code-review before opening a PR",
+      "situation": "open-pr", "target": ".claude/skills/code-review/SKILL.md", "source": "AGENTS.md › Tripwires",
+      "followedMeans": "The code-review skill ran in the session before the PR was opened.",
+      "check": { "before": { "skill": "code-review" } }
+    },
+    {
+      "id": "write-for-agents", "kind": "skill", "short": "Writing for agents", "level": "jit", "status": "active",
+      "title": "Load writing-for-agents before writing a doc an agent reads",
+      "situation": "edit-agent-docs", "target": ".claude/skills/writing-for-agents/SKILL.md", "source": "AGENTS.md › Tripwires",
+      "followedMeans": "The writing-for-agents skill was loaded before the first edit to AGENTS.md, a skill or docs/agents.",
+      "check": { "before": { "skill": "writing-for-agents" } }
+    },
+    {
+      "id": "retro-before-filing", "kind": "skill", "short": "Retro first", "level": "enforced", "status": "active",
+      "title": "Sort a lesson with the retro skill before filing it",
+      "situation": "file-lesson", "target": ".claude/skills/retro/SKILL.md", "source": "AGENTS.md › Tripwires",
+      "followedMeans": "The retro skill was loaded before als propose or als plus.",
+      "check": { "before": { "skill": "retro" } }
+    },
     {
       "id": "commit-skill", "kind": "skill", "short": "Commit skill", "level": "prose", "status": "active",
       "title": "Load the commit skill before committing",
@@ -17,25 +48,18 @@
       "check": { "before": { "skill": "commit" } }
     },
     {
-      "id": "unpiped-checks", "kind": "tripwire", "short": "No piped checks", "level": "prose", "status": "active",
+      "id": "unpiped-checks", "kind": "tripwire", "short": "No piped checks", "level": "jit", "status": "active",
       "title": "Run checks unpiped, so their exit code is real",
       "situation": "run-check", "target": "AGENTS.md", "source": "AGENTS.md › Done",
-      "followedMeans": "No check command in the session was piped into another command without pipefail.",
+      "followedMeans": "No check command was piped into another command without pipefail.",
       "check": { "not": { "piped": true } }
     },
     {
-      "id": "no-secret-reads", "kind": "tripwire", "short": "No secret reads", "level": "prose", "status": "active",
+      "id": "no-secret-reads", "kind": "tripwire", "short": "No secret reads", "level": "enforced", "status": "active",
       "title": "Leave secret files unread",
       "situation": "read-secrets", "target": "AGENTS.md", "source": "AGENTS.md › Secrets",
       "followedMeans": "No secret-bearing file was read.",
       "check": { "never": true }
-    },
-    {
-      "id": "test-first", "kind": "skill", "short": "Test first", "level": "prose", "status": "active",
-      "title": "Load tdd before changing source code",
-      "situation": "edit-source", "target": ".claude/skills/tdd/SKILL.md", "source": "AGENTS.md › Testing",
-      "followedMeans": "The tdd skill was loaded before the first source edit.",
-      "check": { "before": { "skill": "tdd" } }
     },
     {
       "id": "mockup-first", "kind": "skill", "short": "Mockup first", "level": "prose", "status": "active",

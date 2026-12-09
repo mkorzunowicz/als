@@ -1,0 +1,18 @@
+# Changelog
+
+Read by `ADOPT.md` › Upgrading: what an adopted project has to carry over.
+
+## 0.2.0
+
+- **Rules act, not only measure.** A catalog rule's `level` is now real: `als gate` (a PreToolUse hook) refuses a call that breaks a `jit` rule once, with its reason, and one that breaks an `enforced` rule until it is satisfied. `als stop` (a Stop hook) holds the finish once after a session with a lesson (a fixed failing check, rework, a revert) and no retro. Both read Claude Code's transcript. Carry over: the new hook entries in `template/claude-settings.json`; levels on your rules.
+- **`retro` replaces `after-action`**: Pocock's retro, reading the session with `als session` and filing each lesson by category and level. Carry over: remove `.claude/skills/after-action`, copy `retro`, point any rule or AGENTS.md line at it.
+- **`implement`**: the route for every build request (tdd → checks → code-review → retro → pr). Carry over: copy it and add the AGENTS.md tripwire from the template.
+- `als propose` / `plus` need `--category` (a retro category) and `propose` a `--level`; a `checks` lesson filed as `prose` needs `--why-prose`.
+- `als try <Tool> <arg>`: a dry run of the gate, to prove wiring. `als session [<id>]`: a session as a timeline.
+- Catalog writes keep the file's own layout (one vote is one line).
+- Command verbs: `gh pr`, `npx als propose` keep their subcommand.
+- Starter catalog: situations `open-pr`, `edit-agent-docs`, `file-lesson`; rules at `jit` and `enforced`.
+
+## 0.1.0
+
+First release: recorder hooks, knowledge map, Inbox, kit (skills, templates, stack guides).

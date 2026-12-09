@@ -123,20 +123,45 @@ self-contained: a browser, or a phone viewer, opens it.
 
 ## Proposals and votes
 
-After a session that went wrong, an agent runs an **after-action review**
-(the project's `after-action` skill): it reads `als rules`, then either
-**+1s** the rule that already covers the miss (`als plus <id> --note …`) or
-**proposes** a new one (`als propose`). Each finding is a **vote**
-(`{ ts, session?, note }`) in the rule's `votes`.
+After a session with a lesson, an agent runs the **retro** skill: it reads
+`als session`, sorts each cause into one of its categories (`CATEGORIES` in
+`lib/proposals.mjs`) and a level, reads `als rules`, then either **+1s** the rule
+that already covers it (`als plus <id> --category … --note …`) or **proposes**
+a new one (`als propose`). Each finding is a **vote**
+(`{ ts, session?, category, note }`) in the rule's `votes`.
 
 - One rule per situation and target: a second proposal for the same pair is
   refused and names the rule to +1, so findings pile up as votes, not copies.
-- An agent writes only `proposed` rules with `check: null` and level `prose`;
-  a person accepts them (`acceptedAt` is recorded) and writes the check.
+- An agent writes only `proposed` rules with `check: null`, at the level it
+  argues for; a `checks` lesson filed as `prose` carries `whyProse`. A person
+  accepts them (`acceptedAt` is recorded) and writes the check.
 - A rejected (retired) rule takes no votes and can't be proposed again.
 - A +1 on an active rule means it was broken again; the card shows the
-  reports since it was accepted, the cue to move it to jit or enforced.
+  reports since it was accepted, the cue to raise its level.
 - The Inbox lists the most-voted proposals first.
+- Writes keep the catalog's own layout (`lib/catalogText.mjs`): a vote is one
+  line in the diff.
+
+## Levels that act
+
+A rule's `level` decides what happens at the moment its situation comes up,
+in Claude Code sessions with the kit's hooks (`template/claude-settings.json`):
+
+- `prose`: measured only.
+- `jit`: `als gate` (PreToolUse) refuses the call once per session, with the
+  rule's title and `followedMeans`; a retry goes through.
+- `enforced`: `als gate` refuses the call until the rule is satisfied.
+
+The gate judges `before` (a match earlier in the session), `not` (this call
+matches) and `never` (the situation itself); `alsoInSession` stays with the
+map. It reads the session from Claude Code's transcript, so it works under
+the tsyk overlay too. `als try <Tool> <arg>` is its dry run.
+
+`als stop` (Stop) holds the finish once, asking for `retro`, when the session
+had a check that failed and later passed, rework, or a revert, and no retro.
+Hook state (which jit rules nudged, whether the retro was asked) is per session
+under `.agent/als/hooks/`. Every hook exits quietly on bad input: a broken
+hook lets the call through.
 
 ## The catalog
 
@@ -181,4 +206,4 @@ earlier session of the same chat doesn't count, and reads through the shell
 Check results and tokens from engines other than Claude, a model per turn
 (it comes from the run's settings, not the engine), the stats report, backfill
 from the archived Claude transcripts, AGENTS.md lines generated from the
-catalog, just-in-time and enforced levels as real mechanisms, and benchmarks.
+catalog, levels for engines other than Claude Code, and benchmarks.

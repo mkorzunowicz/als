@@ -6,15 +6,17 @@
 **Green** = {{CHECK_COMMANDS}} show no new failures against the baseline you recorded before changing anything (pre-existing failures are not yours; moved ones are not either). `{{GREEN_RECORD}}` before your first edit, `{{GREEN}}` after: it runs them all and prints only new and fixed failures. Run a check unpiped, or with `set -o pipefail`: `npm test | tail` reports tail's exit code, so a failing run reads as passing. Hand long runs to the `checks` agent so their output stays out of the chat.
 
 ## Tripwires
-Each is *condition → required action*.
+Each is *condition → required action*. Many are also rules in `docs/agents/rules.json`, which `als gate` applies at the moment they fire.
+- **Building or changing code** (a request, a spec or an issue) → the `implement` skill.
 - **Backlog work** (adding, refining, closing an item) → {{TRACKER: e.g. GitHub issues labelled `backlog`, through `gh`}}, never files. Refinement answers go into the issue body under "Decisions".
-- **Opening a PR** → its description follows the `pr` skill. A PR for an issue names every issue it finishes (`Closes #N`), or the merge leaves them open.
+- **Opening a PR** → `code-review` first; its description follows the `pr` skill. A PR for an issue names every issue it finishes (`Closes #N`), or the merge leaves them open.
 - **Any git write** (commit, push, tag) → {{GIT_WRITE: plain git, or the project's wrapper}}. Commit messages follow the `commit` skill.
 - **Creating a file, component or module, or giving an existing one a new concern** → write its three-line design note in your reply before coding: **owner** (who it serves), **interface** (what callers see), **deletion test** (what breaks if it is removed). The `codebase-design` skill has the words.
 - **A UI change the user will see** (new screen or component, changed layout or flow) → before coding, a self-contained HTML mockup (`html` skill) with 2-3 options side by side, saved under `.agent/reports/` and linked; the user picks one. Skip for fixes that restore the intended look and for a design the user already gave.
 - **Adding a dependency** → say what it costs (size, native build steps, licence, maintenance) and offer the standard-library or existing-dependency alternative when one comes close; ask before adding one with native code.
 - **A word in the request matches no file, symbol or doc** → ask with your best readings ("Did you mean X?") before any development; one clear reading (an obvious typo) → proceed.
-- **A task ends after a check failed and you fixed it, you edited a file you had already committed, you reverted, or the user corrected you** → the `after-action` skill.
+- **A lesson** (a check failed and you fixed it, you edited a file you had already committed, you reverted, or the user corrected you) → the `retro` skill before you finish.
+- **Writing a doc an agent reads** (AGENTS.md, a skill, `docs/agents/`) → the `writing-for-agents` skill.
 {{STACK_TRIPWIRES: one line per stack hazard from the stack guides, e.g. "Changing IPC between main and renderer → ..."}}
 
 ## Ask or proceed
