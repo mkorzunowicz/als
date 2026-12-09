@@ -1,12 +1,35 @@
 {
   "name": "als",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Agent Learning System: records what coding agents do, measures the project's rules against it, and carries a starter AGENTS.md, skills and stack guides into new projects.",
   "type": "module",
-  "bin": { "als": "bin/als.mjs" },
-  "files": ["bin", "lib", "skills", "agents", "stacks", "template", "LICENSES", "ADOPT.md", "CHANGELOG.md", "SOURCES.md", "docs"],
-  "engines": { "node": ">=20" },
-  "scripts": { "test": "node --test \"tests/**/*.test.mjs\"" },
-  "license": "UNLICENSED"
+  "bin": {
+    "als": "bin/als.mjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "skills",
+    "agents",
+    "stacks",
+    "template",
+    "LICENSES",
+    "ADOPT.md",
+    "CHANGELOG.md",
+    "SOURCES.md",
+    "docs"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "typecheck": "tsc -p ."
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0"
+  }
 }

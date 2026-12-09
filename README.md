@@ -42,4 +42,4 @@ npx als record | gate | stop           # the Claude Code hooks (stdin JSON)
 | `skills/`, `agents/` | copied into a project's `.claude/` |
 | `stacks/` | seed guides, fitted into a project's `docs/agents/` |
 
-`npm test` runs the tests (Node 20+, no dependencies).
+`npm test` runs the tests (Node 20+, no runtime dependencies); `npm run typecheck` checks the JSDoc types.

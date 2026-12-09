@@ -2,6 +2,10 @@
 
 Read by `ADOPT.md` › Upgrading: what an adopted project has to carry over.
 
+## 0.2.2
+
+- Type fixes in `plusRule` and the hook recorder, and `npm run typecheck` (tsc over the JSDoc types) so the next ones are caught here. Nothing to carry over.
+
 ## 0.2.1
 
 - Command verbs: `npx expo`, `eas`, `electron-forge` and `prisma` keep their subcommand again (0.2.0 dropped expo and eas); `make` and `package` count as build. Nothing to carry over.
