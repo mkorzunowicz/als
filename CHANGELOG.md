@@ -2,6 +2,10 @@
 
 Read by `ADOPT.md` › Upgrading: what an adopted project has to carry over.
 
+## 0.2.1
+
+- Command verbs: `npx expo`, `eas`, `electron-forge` and `prisma` keep their subcommand again (0.2.0 dropped expo and eas); `make` and `package` count as build. Nothing to carry over.
+
 ## 0.2.0
 
 - **Rules act, not only measure.** A catalog rule's `level` is now real: `als gate` (a PreToolUse hook) refuses a call that breaks a `jit` rule once, with its reason, and one that breaks an `enforced` rule until it is satisfied. `als stop` (a Stop hook) holds the finish once after a session with a lesson (a fixed failing check, rework, a revert) and no retro. Both read Claude Code's transcript. Carry over: the new hook entries in `template/claude-settings.json`; levels on your rules.

@@ -40,6 +40,9 @@ describe("commandFacts piped", () => {
     assert.equal(commandFacts("als plus x").head, "als plus");
     assert.equal(commandFacts("gh pr create --fill").head, "gh pr");
     assert.equal(commandFacts("npx vitest run").head, "npx vitest");
+    // CLIs whose verb is their first argument keep it, so its class is right.
+    assert.deepEqual(commandFacts("npx expo install x"), { class: "install", head: "npx expo install", piped: false });
+    assert.equal(commandFacts("npx electron-forge make").class, "build");
   });
 });
 
