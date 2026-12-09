@@ -33,6 +33,14 @@ describe("commandFacts piped", () => {
     assert.equal(commandFacts(`grep -E "a|b" file`).piped, false);
     assert.equal(commandFacts("set -o pipefail; npm test | tail").piped, false);
   });
+  it("keeps the subcommand of tools whose verb is two words", () => {
+    // als is one verb however it is started, so a rule on filing a lesson sees every form.
+    assert.equal(commandFacts("npx als propose x --note y").head, "als propose");
+    assert.equal(commandFacts("node node_modules/als/bin/als.mjs plus x").head, "als plus");
+    assert.equal(commandFacts("als plus x").head, "als plus");
+    assert.equal(commandFacts("gh pr create --fill").head, "gh pr");
+    assert.equal(commandFacts("npx vitest run").head, "npx vitest");
+  });
 });
 
 describe("readSessions", () => {

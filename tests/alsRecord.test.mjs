@@ -101,3 +101,27 @@ describe("`als record`", () => {
     assert.equal(fs.existsSync(path.join(projectDir, ".agent/als")), false);
   });
 });
+
+describe("`als session`", () => {
+  it("prints the latest session as a numbered timeline with its outcome, for the retro to read", () => {
+    const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), "als-s-"));
+    const run = (id, payload) =>
+      execFileSync(process.execPath, [path.join(here, "../bin/als.mjs"), "record"], {
+        input: JSON.stringify({ session_id: id, cwd: projectDir, ...payload }),
+        env: { ...process.env, CLAUDE_PROJECT_DIR: projectDir },
+      });
+    run("old", { hook_event_name: "PostToolUse", tool_name: "Read", tool_use_id: "r", tool_input: { file_path: "README.md" }, tool_response: {} });
+    run("new", { hook_event_name: "PostToolUse", tool_name: "Skill", tool_use_id: "k", tool_input: { skill: "tdd" }, tool_response: {} });
+    run("new", { hook_event_name: "PostToolUse", tool_name: "Edit", tool_use_id: "e", tool_input: { file_path: "src/a.ts" }, tool_response: {} });
+    run("new", { hook_event_name: "PostToolUseFailure", tool_name: "Bash", tool_use_id: "b", tool_input: { command: "npm test" }, error: "Exit code 1\n# pass 3\n# fail 1\n" });
+    const out = execFileSync(process.execPath, [path.join(here, "../bin/als.mjs"), "session", "--project", projectDir], { encoding: "utf8" });
+    assert.match(out, /session new/);
+    assert.match(out, /1\s+Skill\s+tdd/);
+    assert.match(out, /2\s+Edit\s+src\/a\.ts/);
+    assert.match(out, /3\s+Bash\s+npm test\s+failed.*1 failed/);
+    assert.match(out, /checks: 1 run, 1 failed/);
+    assert.doesNotMatch(out, /README/);
+    const old = execFileSync(process.execPath, [path.join(here, "../bin/als.mjs"), "session", "old", "--project", projectDir], { encoding: "utf8" });
+    assert.match(old, /Read\s+README\.md/);
+  });
+});

@@ -11,15 +11,28 @@
 //   als record
 //       A Claude Code hook: reads the hook's JSON on stdin and appends the
 //       session's facts under .agent/als/events/. Always exits 0.
+//   als gate
+//       A Claude Code PreToolUse hook: refuses a call that breaks a jit or
+//       enforced rule in the catalog (lib/gate.mjs). Silent otherwise.
+//   als stop
+//       A Claude Code Stop hook: holds the stop once, asking for the retro
+//       skill, after a fixed failing check, rework or a revert (lib/stop.mjs).
+//   als try <Tool> <path or command>
+//       A dry run of the gate for one call, at the start of a session: which
+//       rule would stop it, or "passes". How adoption proves its wiring.
+//   als session [<id>]
+//       One session (the latest by default) as a numbered timeline with its
+//       outcome: what the retro skill reads.
 //   als rules
 //       The live rules and situations, for an agent to read before it files
 //       a finding.
-//   als propose <rule id> --kind <tripwire|guide|skill> --situation <id>
+//   als propose <rule id> --kind <tripwire|guide|skill> --level <prose|jit|enforced>
+//       --category <retro category> [--why-prose <text>] --situation <id>
 //       [--situation-label <label>] --target <path> --title <text> --note <text>
 //       [--session <id>]
 //       An agent's new finding, as a proposed rule in the Inbox. Refused when a
 //       live rule already covers the situation and target: +1 that one instead.
-//   als plus <rule id> --note <text> [--session <id>]
+//   als plus <rule id> --category <retro category> --note <text> [--session <id>]
 //       The same thing happened again: one more vote on a proposed or active rule.
 //
 // --project defaults to the current directory, --rules to
@@ -29,11 +42,15 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { callFact } from "../lib/calls.mjs";
 import { readSessions } from "../lib/facts.mjs";
-import { buildKnowledge, setRuleStatus } from "../lib/knowledge.mjs";
+import { gateDecision } from "../lib/gate.mjs";
 import { recordHook } from "../lib/hookRecorder.mjs";
-import { plusRule, proposeRule, reviewList } from "../lib/proposals.mjs";
+import { CATALOG, runGate, runStop } from "../lib/hooks.mjs";
+import { buildKnowledge, setRuleStatus } from "../lib/knowledge.mjs";
 import { renderKnowledgePage } from "../lib/knowledgePage.mjs";
+import { plusRule, proposeRule, reviewList } from "../lib/proposals.mjs";
+import { sessionText } from "../lib/sessionText.mjs";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -46,14 +63,37 @@ function parse(argv) {
     else if (a === "--rules") opts.rules = path.resolve(rest[++i]);
     else if (a === "--out") opts.out = path.resolve(rest[++i]);
     else if (a === "--days") opts.days = Number(rest[++i]);
-    else if (a.startsWith("--")) opts.flags[a.slice(2)] = rest[++i];
+    else if (a.startsWith("--") && (command === "propose" || command === "plus")) opts.flags[a.slice(2)] = rest[++i];
     else opts.args.push(a);
   }
-  opts.rules ??= path.join(opts.project, "docs/agents/rules.json");
+  opts.rules ??= path.join(opts.project, CATALOG);
   return opts;
 }
 
+/** A hook's payload and its project, or null when stdin is no JSON. */
+function hookInput() {
+  try {
+    const payload = JSON.parse(fs.readFileSync(0, "utf8"));
+    return { payload, projectDir: process.env.CLAUDE_PROJECT_DIR || payload.cwd || process.cwd() };
+  } catch {
+    return null;
+  }
+}
+
+/** Run a hook and print its answer; a broken hook says nothing, so the session goes on. */
+function hook(run) {
+  try {
+    const input = hookInput();
+    const out = input && run(input.payload, input.projectDir);
+    if (out) process.stdout.write(JSON.stringify(out));
+  } catch {
+    // Nothing printed: the call or the stop goes ahead.
+  }
+}
+
 function main() {
+  if (process.argv[2] === "stop") return hook(runStop);
+  if (process.argv[2] === "gate") return hook(runGate);
   if (process.argv[2] === "record") {
     const projectDir = process.env.CLAUDE_PROJECT_DIR || process.cwd();
     recordHook(fs.readFileSync(0, "utf8"), { projectDir });
@@ -77,22 +117,39 @@ function main() {
     console.log(`${id}: ${opts.command === "accept" ? "active" : "retired"} in ${path.relative(process.cwd(), opts.rules) || opts.rules}`);
     return;
   }
+  if (opts.command === "try") {
+    const [tool, ...rest] = opts.args;
+    if (!tool || !rest.length) throw new Error("usage: als try <Tool> <path or command>");
+    const arg = rest.join(" ");
+    const input = tool === "Bash" ? { command: arg } : tool === "Skill" ? { skill: arg } : { file_path: path.resolve(opts.project, arg) };
+    const catalog = JSON.parse(fs.readFileSync(opts.rules, "utf8"));
+    const d = gateDecision({ catalog, facts: [], pending: callFact(tool, input, opts.project), nudged: new Set() });
+    console.log(d ? `${d.rule} (${d.level}): ${d.reason}` : `${tool} ${arg}: passes`);
+    return;
+  }
+  if (opts.command === "session") {
+    const sessions = readSessions({ projectDir: opts.project });
+    const s = opts.args[0] ? sessions.find((x) => x.id === opts.args[0]) : sessions.at(-1);
+    if (!s) throw new Error(opts.args[0] ? `no session ${opts.args[0]}` : "no sessions recorded yet");
+    process.stdout.write(sessionText(s));
+    return;
+  }
   if (opts.command === "rules") {
     process.stdout.write(reviewList(JSON.parse(fs.readFileSync(opts.rules, "utf8"))));
     return;
   }
   if (opts.command === "propose") {
     const f = opts.flags;
-    proposeRule(opts.rules, { id: opts.args[0], kind: f.kind, title: f.title, situation: f.situation, situationLabel: f["situation-label"], target: f.target, note: f.note, session: f.session });
+    proposeRule(opts.rules, { id: opts.args[0], kind: f.kind, level: f.level, whyProse: f["why-prose"], category: f.category, title: f.title, situation: f.situation, situationLabel: f["situation-label"], target: f.target, note: f.note, session: f.session });
     console.log(`${opts.args[0]}: proposed; it is in the Inbox for a person to accept`);
     return;
   }
   if (opts.command === "plus") {
-    plusRule(opts.rules, opts.args[0], { note: opts.flags.note, session: opts.flags.session });
+    plusRule(opts.rules, opts.args[0], { note: opts.flags.note, category: opts.flags.category, session: opts.flags.session });
     console.log(`${opts.args[0]}: +1`);
     return;
   }
-  throw new Error("usage: als knowledge [--days <n>] [--out <file>] | accept <id> | reject <id> | record | rules | propose <id> ... | plus <id> --note <text>  [--project <dir>] [--rules <file>]");
+  throw new Error("usage: als knowledge [--days <n>] [--out <file>] | accept <id> | reject <id> | record | gate | stop | try <Tool> <arg> | session [<id>] | rules | propose <id> ... | plus <id> --note <text>  [--project <dir>] [--rules <file>]");
 }
 
 try {
