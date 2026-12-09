@@ -2,6 +2,13 @@
 
 Read by `ADOPT.md` › Upgrading: what an adopted project has to carry over.
 
+## 0.4.0
+
+- **Guardrails.** A rule's `instead` is what the gate's refusal tells the agent to do; every refusal is logged (`.agent/als/refusals.jsonl`) and a `never` rule shows on the map as refusals and breaches, not a follow rate. `als propose --never --instead …` files one.
+- **Positive tripwires.** The template's AGENTS.md names actions; secrets and the tracker are written as what to do. New tripwires: designing together (`grill-with-docs`), bigger architectural decisions (`codebase-design`, `improve-codebase-architecture`), UI tests, deploying, security docs.
+- **`grill-with-docs`** joins the kit, offered when designing together.
+- Carry over: add `instead` to your `never` rules and raise them to `enforced`; rewrite "do NOT" / "never" lines in AGENTS.md as their positive action (ADOPT.md › Upgrading, step 4); copy `grill-with-docs` and give it its tripwire.
+
 ## 0.3.0
 
 - **A timeline per rule.** Changes come from git (the rule's catalog entry, and edits to its target when that is a file of its own); each card gets an Over time section (weekly followed/broken with the changes marked, and before vs after the latest change once each side has 5 sessions), and `als timeline <rule>` prints the same. Nothing to carry over: it reads the history the project already has.

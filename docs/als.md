@@ -108,6 +108,19 @@ self-contained: a browser, or a phone viewer, opens it.
 - `lib/proposals.mjs` is the agent's side of the Inbox (below).
 - `lib/knowledgePage.mjs` draws the page.
 
+## Guardrails and refusals
+
+A rule whose check is `never` is a **guardrail**: the situation coming up is
+the breach, so it has no follow rate. At `enforced`, `als gate` refuses the
+call and the rule's `instead` says what to do; every refusal of any gated
+rule is logged to `.agent/als/refusals.jsonl` (a refused call never runs, so
+no recorder sees it). The map shows a guardrail as refusals and breaches
+("refused 3 times in 2 sessions; got through 0 times"), `ok` while nothing
+got through. A rising refusal count says the positive guidance for that
+moment needs work; a breach says the guardrail has a hole.
+
+`als propose … --never --instead "<what to do>"` files a guardrail.
+
 ## Over time
 
 Each rule's card has an **Over time** section, and `als timeline <rule>`

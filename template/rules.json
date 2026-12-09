@@ -52,6 +52,7 @@
       "title": "Run checks unpiped, so their exit code is real",
       "situation": "run-check", "target": "AGENTS.md", "source": "AGENTS.md › Done",
       "followedMeans": "No check command was piped into another command without pipefail.",
+      "instead": "run the check unpiped, or start the line with set -o pipefail, so its exit code is its own",
       "check": { "not": { "piped": true } }
     },
     {
@@ -59,6 +60,7 @@
       "title": "Leave secret files unread",
       "situation": "read-secrets", "target": "AGENTS.md", "source": "AGENTS.md › Secrets",
       "followedMeans": "No secret-bearing file was read.",
+      "instead": "ask the user to run a command that reports only set or missing, or read the .example file for its shape",
       "check": { "never": true }
     },
     {

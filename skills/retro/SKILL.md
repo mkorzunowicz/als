@@ -35,6 +35,8 @@ A **lesson** is a change to the **environment** (a check, a gate, a doc, a point
 
    A `skipped-rule` that was already `prose` is the signal to move it to `jit`; one already at `jit` moves to `enforced`. Read `npx als timeline <id>` first: a change made days ago may not have had its sessions yet.
 
+   A lesson that something must never happen becomes a **guardrail**: `--never` with `--instead "<what to do>"`, so the gate refuses the call and says the alternative. Any prose for it, in AGENTS.md or a guide, names the action to take.
+
    **Done when** each cause has one category and one level, and every `prose` one says why no check or gate can see it.
 
 4. **File each lesson**: read `npx als rules`, then

@@ -31,6 +31,7 @@
 //       a finding.
 //   als propose <rule id> --kind <tripwire|guide|skill> --level <prose|jit|enforced>
 //       --category <retro category> [--why-prose <text>] --situation <id>
+//       [--never --instead <text>]   (a guardrail: the situation itself is refused)
 //       [--situation-label <label>] --target <path> --title <text> --note <text>
 //       [--session <id>]
 //       An agent's new finding, as a proposed rule in the Inbox. Refused when a
@@ -46,7 +47,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { callFact } from "../lib/calls.mjs";
-import { readSessions } from "../lib/facts.mjs";
+import { readRefusals, readSessions } from "../lib/facts.mjs";
 import { DAY } from "../lib/format.mjs";
 import { gateDecision } from "../lib/gate.mjs";
 import { ruleChanges } from "../lib/history.mjs";
@@ -68,6 +69,8 @@ function parse(argv) {
     else if (a === "--rules") opts.rules = path.resolve(rest[++i]);
     else if (a === "--out") opts.out = path.resolve(rest[++i]);
     else if (a === "--days") opts.days = Number(rest[++i]);
+    // --never is a switch; every other option of propose and plus takes a value.
+    else if (a === "--never") opts.flags.never = "true";
     else if (a.startsWith("--") && (command === "propose" || command === "plus")) opts.flags[a.slice(2)] = rest[++i];
     else opts.args.push(a);
   }
@@ -101,7 +104,8 @@ function loadKnowledge(opts) {
   const catalog = JSON.parse(fs.readFileSync(opts.rules, "utf8"));
   const sinceMs = opts.days > 0 ? Date.now() - opts.days * DAY : 0;
   const changes = ruleChanges(opts.project, path.relative(opts.project, opts.rules));
-  return buildKnowledge(catalog, readSessions({ projectDir: opts.project, sinceMs }), { changes });
+  const refusals = readRefusals({ projectDir: opts.project, sinceMs });
+  return buildKnowledge(catalog, readSessions({ projectDir: opts.project, sinceMs }), { changes, refusals });
 }
 
 function main() {
@@ -160,7 +164,7 @@ function main() {
   }
   if (opts.command === "propose") {
     const f = opts.flags;
-    proposeRule(opts.rules, { id: opts.args[0], kind: f.kind, level: f.level, whyProse: f["why-prose"], category: f.category, title: f.title, situation: f.situation, situationLabel: f["situation-label"], target: f.target, note: f.note, session: f.session });
+    proposeRule(opts.rules, { id: opts.args[0], kind: f.kind, level: f.level, never: f.never === "true", instead: f.instead, whyProse: f["why-prose"], category: f.category, title: f.title, situation: f.situation, situationLabel: f["situation-label"], target: f.target, note: f.note, session: f.session });
     console.log(`${opts.args[0]}: proposed; it is in the Inbox for a person to accept`);
     return;
   }

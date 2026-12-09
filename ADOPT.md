@@ -9,6 +9,7 @@ For the agent doing it. The user said something like "adopt als from `node_modul
 | **gate** | a catalog rule at level `jit` (refused once with the reason) or `enforced` (refused until done), applied by `als gate` before the tool call | a skill or guide tied to a call the gate can see: an edit to certain files, `gh pr`, a commit, `npx als propose` |
 | **stop** | the Stop hook holds the agent's finish once | `retro`, after a session with a lesson |
 | **implement** | a step of the `implement` skill, which AGENTS.md routes every build request to | `tdd`, `code-review`, the checks, `commit`, `pr` |
+| **guardrail** | a catalog rule with a `never` check at `enforced`: the gate refuses the call and its `instead` says what to do; every refusal is logged and counted on the map | what must not happen (secrets read, generated or release-owned files edited, a tool the project does not use) |
 | **pointer** | a line in AGENTS.md naming the condition | guides and skills with no gateable moment (a mockup before a visible change) |
 | **user** | the user types `/name` | everything else |
 
@@ -54,6 +55,8 @@ Then sort each hazard: **mechanical** (a fixed pattern a lint rule, type or test
 1. Fill `<als>/template/AGENTS.md` into `AGENTS.md` (plus `<als>/template/CLAUDE.md` when there is no `CLAUDE.md`). Every `{{SLOT}}` filled from the survey or its line deleted; an existing AGENTS.md keeps its rules, merged into the template's sections, shown to the user before committing. AGENTS.md holds pointers and the tripwires; the reference goes to guides.
 2. Copy `<als>/template/rules.json` to `docs/agents/rules.json` and fit it: `edit-source` and `edit-agent-docs` to the real folders (tests excluded), each `target` to where its file now lives. Add each stack guide's rules from step 4. Give every kept skill a route from the table above; a skill with none is `user`-only, which is fine when it is a tool the user reaches for (`grilling`, `wizard`).
 
+**Write every rule as the action to take.** A tripwire names what to do ("changing shipped code → add a changeset"); what must not happen becomes a guardrail rule with `instead`, and its AGENTS.md line, if it needs one, states the positive action. An existing AGENTS.md line built on "do NOT" or "never" is rewritten this way: a prohibition in prose puts the forbidden act in front of the agent, and the map can only count its breaches.
+
 Start levels at `jit` for skills and guides and `enforced` for safety (secrets) and for `retro-before-filing`; the retro raises a `jit` rule to `enforced` when sessions keep breaking it. A level higher than the evidence turns the gate into friction the agent routes around.
 
 **Done when** every rule points at a line that exists, every kept skill has a route, and `npx als knowledge` writes `.agent/reports/als-knowledge.html`.
@@ -75,7 +78,7 @@ Commit in three commits (hooks and skills; guides and checks; AGENTS.md and cata
 1. **Skills**: for each row, `diff` the project's copy against `<als>/skills/<name>`. `changed: no` takes the new version whole; a changed one gets the upstream change carried in by hand. New skills in the kit: copy them and give each a route. Removed ones: remove them. Bump the rows.
 2. **Hooks**: merge new entries from `<als>/template/claude-settings.json`.
 3. **Catalog**: add the template's new situations and rules that fit (keep the project's levels and matchers); a rule whose target skill was removed moves to the replacement or is retired.
-4. **AGENTS.md**: the template's new tripwires, merged into the project's wording.
+4. **AGENTS.md**: the template's new tripwires, merged into the project's wording; each "do NOT" / "never" line rewritten as its positive action plus a guardrail rule (see *Write every rule as the action to take* in step 5 above).
 5. Step 6 again for every rule you added or changed.
 
-Stack guides and AGENTS.md are the project's own: read `<als>/stacks/` and `<als>/template/` for ideas, never copy over them.
+Stack guides and AGENTS.md are the project's own: read `<als>/stacks/` and `<als>/template/` for ideas and keep the project's own wording.

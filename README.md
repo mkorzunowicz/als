@@ -4,9 +4,10 @@ An Agent Learning System for coding agents, and the starter kit that comes with 
 
 - **Recorder**: Claude Code hooks write what each session did as facts (commands by verb, files by path, skills loaded, how each check went). Never prompts, output or arguments.
 - **Knowledge map**: `npx als knowledge` measures the project's rules (`docs/agents/rules.json`) against those sessions: how often each rule's situation came up, whether it was followed, and how followed and broken sessions went (checks passing at the end, rework, reverts). One self-contained HTML page: Map, Inbox, Rules.
+- **Guardrails**: what must not happen is a rule the gate refuses, saying what to do `instead`; refusals are logged and counted on the map. AGENTS.md lines name the action to take.
 - **Rules that act**: a rule's level decides what happens when its moment comes. `jit` rules are refused once with their reason, `enforced` ones until satisfied (`als gate`, a pre-call hook), so the right skill loads at the right time instead of hoping its description gets noticed.
 - **Retro and Inbox**: after a session with a lesson, the stop hook asks for the `retro` skill, which sorts each cause and +1s the rule that covers it (`als plus`) or proposes a new one (`als propose`). Repeats become votes, not duplicates. A person accepts (`als accept`) or rejects (`als reject`).
-- **Kit**: an AGENTS.md template (Done, tripwires, ask-or-proceed, reporting), 18 skills with `implement` as the route for every build request, a `checks` agent, and stack guides (Electron, TypeScript, ML) that the adopting agent fits to the project.
+- **Kit**: an AGENTS.md template (Done, tripwires, ask-or-proceed, reporting), 19 skills with `implement` as the route for every build request, a `checks` agent, and stack guides (Electron, TypeScript, ML) that the adopting agent fits to the project.
 
 ## Start a project with it
 
