@@ -108,6 +108,29 @@ self-contained: a browser, or a phone viewer, opens it.
 - `lib/proposals.mjs` is the agent's side of the Inbox (below).
 - `lib/knowledgePage.mjs` draws the page.
 
+## Over time
+
+Each rule's card has an **Over time** section, and `als timeline <rule>`
+prints the same:
+
+- **Changes**, read from git (`lib/history.mjs`): `added` (the rule entered
+  the catalog: tracking began), `rule` (its status, level, check, situation or
+  target changed) and `target` (the file it points to was edited while it
+  pointed there). Votes are evidence, not changes. Target edits count only
+  for a target that is one file no other rule shares: a folder or AGENTS.md
+  changes for reasons unrelated to the rule. Merge commits are skipped and
+  renames followed.
+- **Weeks**: the sessions where the rule came up, per week (Monday, UTC),
+  followed against broken, with a line at each change. Empty weeks stay, so a
+  gap shows.
+- **Before and after** the latest `rule` or `target` change: followed, checks
+  passing at the end, rework. Nothing is compared until each side has 5
+  sessions (`MIN_SIDE`).
+
+Read it as a hint, not a proof: a rule comes up a few times a week, and two
+changes close together can't be told apart (both are marked). A change is
+dated when it was committed, not when it reached the branch the sessions ran on.
+
 ## The words
 
 - **Situation**: what the agent is doing (edits a `.tsx`, commits).

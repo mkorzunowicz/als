@@ -33,7 +33,7 @@ A **lesson** is a change to the **environment** (a check, a gate, a doc, a point
    - `jit`: a judgement call tied to a moment the gate can see (an edit to these files, a PR, a commit) gets a catalog rule at `jit`: refused once, with the reason, at that moment.
    - `prose`: a judgement call with no such moment goes into a guide, a skill or `CODING_STANDARDS.md`; AGENTS.md holds only pointers.
 
-   A `skipped-rule` that was already `prose` is the signal to move it to `jit`; one already at `jit` moves to `enforced`.
+   A `skipped-rule` that was already `prose` is the signal to move it to `jit`; one already at `jit` moves to `enforced`. Read `npx als timeline <id>` first: a change made days ago may not have had its sessions yet.
 
    **Done when** each cause has one category and one level, and every `prose` one says why no check or gate can see it.
 

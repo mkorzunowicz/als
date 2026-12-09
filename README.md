@@ -24,6 +24,7 @@ npx als rules                          # the live rules
 npx als propose <id> --kind … --situation … --target … --title … --note …
 npx als plus <id> --note …             # the same miss again
 npx als accept <id> | reject <id>      # a person's call on a proposal
+npx als timeline <id>                  # a rule's changes from git, weekly, before vs after
 npx als try Edit src/main/ipc.ts       # which rule would stop this call
 npx als session [<id>]                 # a session as a timeline (for retro)
 npx als record | gate | stop           # the Claude Code hooks (stdin JSON)
@@ -34,7 +35,7 @@ npx als record | gate | stop           # the Claude Code hooks (stdin JSON)
 | Path | What |
 |---|---|
 | `bin/als.mjs` | the command line |
-| `lib/` | recorder (`hookRecorder`, `commands`, `checkDigest`), hooks that act (`gate`, `stop`, `transcript`), analysis (`facts`, `knowledge`, `knowledgePage`, `sessionText`) and catalog writes (`proposals`, `catalogText`) |
+| `lib/` | recorder (`hookRecorder`, `commands`, `checkDigest`), hooks that act (`gate`, `stop`, `transcript`), analysis (`facts`, `knowledge`, `history`, `knowledgePage`, `sessionText`, `timelineText`) and catalog writes (`proposals`, `catalogText`) |
 | `docs/als.md` | the event format, the catalog language, what each number means |
 | `ADOPT.md` | the adopting agent's steps, and upgrading |
 | `CHANGELOG.md` | what each version asks an adopted project to carry over |

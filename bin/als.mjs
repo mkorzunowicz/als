@@ -17,6 +17,9 @@
 //   als stop
 //       A Claude Code Stop hook: holds the stop once, asking for the retro
 //       skill, after a fixed failing check, rework or a revert (lib/stop.mjs).
+//   als timeline <rule id> [--days <n>]
+//       The rule over time: its changes from git, sessions per week, and
+//       before against after the latest change. The map's cards show the same.
 //   als try <Tool> <path or command>
 //       A dry run of the gate for one call, at the start of a session: which
 //       rule would stop it, or "passes". How adoption proves its wiring.
@@ -44,15 +47,17 @@ import path from "node:path";
 
 import { callFact } from "../lib/calls.mjs";
 import { readSessions } from "../lib/facts.mjs";
+import { DAY } from "../lib/format.mjs";
 import { gateDecision } from "../lib/gate.mjs";
+import { ruleChanges } from "../lib/history.mjs";
 import { recordHook } from "../lib/hookRecorder.mjs";
 import { CATALOG, runGate, runStop } from "../lib/hooks.mjs";
 import { buildKnowledge, setRuleStatus } from "../lib/knowledge.mjs";
 import { renderKnowledgePage } from "../lib/knowledgePage.mjs";
 import { plusRule, proposeRule, reviewList } from "../lib/proposals.mjs";
 import { sessionText } from "../lib/sessionText.mjs";
+import { timelineText } from "../lib/timelineText.mjs";
 
-const DAY = 24 * 60 * 60 * 1000;
 
 function parse(argv) {
   const [command, ...rest] = argv;
@@ -91,6 +96,14 @@ function hook(run) {
   }
 }
 
+/** The catalog measured against the project's sessions, with each rule's changes from git. */
+function loadKnowledge(opts) {
+  const catalog = JSON.parse(fs.readFileSync(opts.rules, "utf8"));
+  const sinceMs = opts.days > 0 ? Date.now() - opts.days * DAY : 0;
+  const changes = ruleChanges(opts.project, path.relative(opts.project, opts.rules));
+  return buildKnowledge(catalog, readSessions({ projectDir: opts.project, sinceMs }), { changes });
+}
+
 function main() {
   if (process.argv[2] === "stop") return hook(runStop);
   if (process.argv[2] === "gate") return hook(runGate);
@@ -101,9 +114,7 @@ function main() {
   }
   const opts = parse(process.argv.slice(2));
   if (opts.command === "knowledge") {
-    const catalog = JSON.parse(fs.readFileSync(opts.rules, "utf8"));
-    const sinceMs = opts.days > 0 ? Date.now() - opts.days * DAY : 0;
-    const k = buildKnowledge(catalog, readSessions({ projectDir: opts.project, sinceMs }));
+    const k = loadKnowledge(opts);
     const out = opts.out ?? path.join(opts.project, ".agent/reports/als-knowledge.html");
     fs.mkdirSync(path.dirname(out), { recursive: true });
     fs.writeFileSync(out, renderKnowledgePage(k, { project: path.basename(opts.project), generatedAt: Date.now() }));
@@ -115,6 +126,15 @@ function main() {
     if (!id) throw new Error(`usage: als ${opts.command} <rule id>`);
     setRuleStatus(opts.rules, id, opts.command === "accept" ? "active" : "retired");
     console.log(`${id}: ${opts.command === "accept" ? "active" : "retired"} in ${path.relative(process.cwd(), opts.rules) || opts.rules}`);
+    return;
+  }
+  if (opts.command === "timeline") {
+    const id = opts.args[0];
+    if (!id) throw new Error("usage: als timeline <rule id>");
+    const k = loadKnowledge(opts);
+    const rule = [...k.rules, ...k.inbox].find((r) => r.id === id);
+    if (!rule) throw new Error(`no live rule ${id}; \`als rules\` lists them`);
+    process.stdout.write(timelineText(rule));
     return;
   }
   if (opts.command === "try") {
@@ -149,7 +169,7 @@ function main() {
     console.log(`${opts.args[0]}: +1`);
     return;
   }
-  throw new Error("usage: als knowledge [--days <n>] [--out <file>] | accept <id> | reject <id> | record | gate | stop | try <Tool> <arg> | session [<id>] | rules | propose <id> ... | plus <id> --note <text>  [--project <dir>] [--rules <file>]");
+  throw new Error("usage: als knowledge [--days <n>] [--out <file>] | accept <id> | reject <id> | record | gate | stop | timeline <id> [--days <n>] | try <Tool> <arg> | session [<id>] | rules | propose <id> ... | plus <id> --note <text>  [--project <dir>] [--rules <file>]");
 }
 
 try {

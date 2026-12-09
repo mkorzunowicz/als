@@ -2,6 +2,10 @@
 
 Read by `ADOPT.md` › Upgrading: what an adopted project has to carry over.
 
+## 0.3.0
+
+- **A timeline per rule.** Changes come from git (the rule's catalog entry, and edits to its target when that is a file of its own); each card gets an Over time section (weekly followed/broken with the changes marked, and before vs after the latest change once each side has 5 sessions), and `als timeline <rule>` prints the same. Nothing to carry over: it reads the history the project already has.
+
 ## 0.2.2
 
 - Type fixes in `plusRule` and the hook recorder, and `npm run typecheck` (tsc over the JSDoc types) so the next ones are caught here. Nothing to carry over.
