@@ -1,0 +1,184 @@
+# Agent Learning System (ALS)
+
+What each agent session did, kept as facts (failed commands, which checks ran
+and how they went, which skills loaded, what a turn cost), measured against
+the project's rules on one page, the **knowledge map**. Agents file what went
+wrong into its Inbox; a person decides what becomes a rule. `ADOPT.md` brings
+it into a project.
+
+## Recorders
+
+Two writers produce the same lines, one append-only file per session:
+`<project>/.agent/als/events/<session id>.jsonl` (`.agent/` is gitignored).
+
+- **Claude Code hooks**: `lib/hookRecorder.mjs`, run as `als record` from the
+  project's `.claude/settings.json` (`template/claude-settings.json`) on
+  `UserPromptSubmit`, `PostToolUse`, `PostToolUseFailure` and `Stop`. The
+  session id is Claude Code's. It never fails a hook: bad input is skipped.
+- **The tsyk overlay** records every engine it runs (Claude, Codex, Goose,
+  opencode) from its own event stream, on unless the box is a customer's. A
+  project inside tsyk leaves the hooks out, or each call counts twice.
+
+## What a line holds
+
+Every line has `v` (1), `ts`, `logId`, `engine` and `model`, plus one `kind`:
+
+| kind | fields |
+|---|---|
+| `turn.started` | `promptChars` (the length, never the text) |
+| `session` | `engineSession`: the engine's own id, e.g. the Claude transcript name |
+| `tool` | `id`, `tool`; `cmd: {class, head}` for shell commands; `file` (relative to the project, or `<outside>`); `files` (a count); `skill` |
+| `tool.result` | `id`, `ok`, `exitCode`, `reason`: `exit`, `denied`, `invalid` or `error`; `check: {pass, failed, passed}` for a check |
+| `turn.completed` | `costUsd`, `contextTokens`, `isError`, `stop`; `tokens: {input, output, cacheRead, cacheWrite}` when reported |
+| `compact` | `trigger`, `preTokens`, `postTokens` |
+| `retry` | `status` |
+
+`cmd.head` is the verb only (`npm run green`, `git commit`, `npx vitest`).
+Arguments are dropped, and anything shaped like a secret becomes `?`.
+`cmd.class` is one of `test`, `typecheck`, `lint`, `check`, `build`, `git`,
+`install`, `deploy`, `other`. Prompts, replies, tool output and command
+arguments are never written.
+
+## Coverage by recorder
+
+A field a recorder cannot see is absent or null. It is never guessed.
+
+| Recorder · engine | tool + id | success | failure | exit code | cost | context tokens |
+|---|---|---|---|---|---|---|
+| Hooks · Claude Code | yes | yes | yes (`PostToolUseFailure`) | Bash: `Exit code N` from the error, 0 on success | no | no |
+| Overlay · Claude (Agent SDK) | yes | yes | yes, with a reason | Bash only: `Exit code N`, or 0 when it did not fail | yes | yes |
+| Overlay · Codex (app-server) | yes | yes | yes (`failed`, `declined`) | commands | no | yes |
+| Overlay · Goose, Antigravity (ACP) | yes | yes | yes (`failed`, no reason) | no | when the agent reports it | when reported |
+| Overlay · opencode | yes | yes (`session.tool.success`) | **no**: the failure event's spelling hasn't been seen in a recording, so it isn't guessed | no | yes | yes |
+| Overlay · Copilot | no ids or outcomes yet | | | | | |
+
+Things to know when reading Claude data:
+- `is_error` covers more than failures. In recorded sessions about a quarter of
+  the errors were "The user answered your question(s)", which is recorded as
+  `ok`, and about a sixth were a person or rule saying no (`denied`).
+- A subagent's own tool calls are not recorded, only its `Task` call.
+
+`cmd.piped` is true when the line's status went through a single `|` outside
+quotes and without `pipefail`: then a failing `npm test | tail` reads as `ok`,
+so treat a piped check's exit status as unknown.
+
+`check` is how a check went, read from what it printed, so a pipe does not
+hide it. It is written for a `test`, `typecheck`, `lint` or `check` command
+and for the verify tool, and only when the output carries the runner's own
+summary (vitest/jest `Tests`, node's `# pass`/`# fail`, eslint's totals,
+tsc's errors, green's `N new`), through `lib/checkDigest.mjs`. `failed` is the runner's count of failing tests,
+errors or new failures; `passed` is null where the runner does not say. A
+clean `tsc` prints nothing, so it has no `check`. Claude only so far.
+
+`tokens` is the run's use as the engine reports it. Claude only so far.
+
+# The knowledge map
+
+Which rules the agents were given, whether each rule's situation came up, and
+whether it was followed or broken, as one page (Map · Inbox · Rules):
+
+```sh
+npx als knowledge [--days 30] [--out <file>]
+npx als accept <rule id>   # proposed → active
+npx als reject <rule id>   # → retired
+npx als rules                # the live rules, for an agent
+npx als propose <id> --kind … --situation … --target … --title … --note …
+npx als plus <id> --note …   # the same miss again
+```
+
+`--project` (default: the current directory) is where `.agent/als/events/` and
+`.agent/sessions/` are read; `--rules` defaults to `docs/agents/rules.json`
+inside it; the page goes to `.agent/reports/als-knowledge.html`. It is
+self-contained: a browser, or a phone viewer, opens it.
+
+- `lib/facts.mjs` reads each session's facts: the recorder's file when
+  there is one (with outcomes), otherwise the chat log reduced to the same
+  facts (tool names, command verbs, project-relative paths; no outcomes).
+  A chat's worktree prefix is dropped, so every chat's paths line up.
+  Each session also gets an `outcome`: `checks` (runs, how many failed, and
+  whether the last one passed), `tokens` and `costUsd` summed over its turns
+  (recorder only, null from a chat log), `rework` (files edited again after a
+  commit in the same session) and `reverts` (`git revert`, `restore`,
+  `reset`). A commit is the commit or publish tool, `git commit`, or the
+  `npm run git` wrapper, whose verb is not kept, so a push counts too.
+- `lib/knowledge.mjs` measures the catalog against them, and splits
+  the sessions where a rule came up into followed and broken, each with how
+  it went (`outcomes`: sessions, checks passing at the end, reworked,
+  reverted). A rule that helps shows fewer reworks on the followed side.
+- `lib/proposals.mjs` is the agent's side of the Inbox (below).
+- `lib/knowledgePage.mjs` draws the page.
+
+## The words
+
+- **Situation**: what the agent is doing (edits a `.tsx`, commits).
+- **Rule**: a **tripwire** (do Y), a **guide** (read X first) or a **skill**
+  (load procedure Z), attached to one situation and pointing at a target.
+- **Level**: **prose** (written in AGENTS.md), **jit** (just-in-time: shown at
+  the moment it applies), **enforced** (a hook, test or the environment stops it).
+- **Status**: **proposed** (in the Inbox) → **active** → **retired**. Only a
+  person moves a rule out of proposed.
+- **Health**: `ok` (followed in ≥ 90% of sessions where it came up), `warn`
+  (≥ 60%), `err`, `idle` (never came up), `unmeasured` (the facts can't see
+  the situation). Idle and unmeasured are never counted as followed.
+
+## Proposals and votes
+
+After a session that went wrong, an agent runs an **after-action review**
+(the project's `after-action` skill): it reads `als rules`, then either
+**+1s** the rule that already covers the miss (`als plus <id> --note …`) or
+**proposes** a new one (`als propose`). Each finding is a **vote**
+(`{ ts, session?, note }`) in the rule's `votes`.
+
+- One rule per situation and target: a second proposal for the same pair is
+  refused and names the rule to +1, so findings pile up as votes, not copies.
+- An agent writes only `proposed` rules with `check: null` and level `prose`;
+  a person accepts them (`acceptedAt` is recorded) and writes the check.
+- A rejected (retired) rule takes no votes and can't be proposed again.
+- A +1 on an active rule means it was broken again; the card shows the
+  reports since it was accepted, the cue to move it to jit or enforced.
+- The Inbox lists the most-voted proposals first.
+
+## The catalog
+
+```jsonc
+{
+  "version": 1,
+  "situations": [
+    { "id": "edit-tsx", "label": "Edit a .tsx file",
+      "when": { "tools": ["Edit", "Write"], "file": "\\.tsx$" } },  // null: not measurable yet
+  ],
+  "rules": [
+    { "id": "read-ui-pitfalls", "kind": "guide", "level": "prose", "status": "active",
+      "title": "Read ui-pitfalls.md before a .tsx edit", "short": "Read pitfalls",
+      "situation": "edit-tsx", "target": "docs/agents/ui-pitfalls.md",
+      "source": "AGENTS.md › Read before working on",
+      "followedMeans": "…plain words for the check…", "evidence": "…for a proposal…",
+      "check": { "before": { "tools": ["Read"], "file": "ui-pitfalls\\.md$" } } }
+  ]
+}
+```
+
+A **matcher** (`when`) matches one fact; every field given must match: `tools`
+(names), `file` (regex on the project path), `cmd` (regex on the verb),
+`class` (command classes), `piped`, `skill`, `any` (one of several matchers).
+
+A **check** says when a session followed the rule:
+
+| check | followed when |
+|---|---|
+| `before: <matcher>` | something matching came earlier than the situation's first occurrence |
+| `not: <matcher>` | no occurrence of the situation matches |
+| `alsoInSession: [<matcher>…]` | each matcher matches somewhere in the same session |
+| `never: true` | the situation never comes up (coming up is the breach) |
+
+The unit is the session: a rule "came up" in a session where its situation
+occurred at least once. Two limits to read the numbers with: a doc read in an
+earlier session of the same chat doesn't count, and reads through the shell
+(`cat`) aren't seen, only the Read tool.
+
+## Not yet
+
+Check results and tokens from engines other than Claude, a model per turn
+(it comes from the run's settings, not the engine), the stats report, backfill
+from the archived Claude transcripts, AGENTS.md lines generated from the
+catalog, just-in-time and enforced levels as real mechanisms, and benchmarks.

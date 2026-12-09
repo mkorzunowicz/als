@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+// The Agent Learning System's command line (docs/als.md in the als repo).
+//
+//   als knowledge [--project <dir>] [--rules <file>] [--days <n>]
+//       Measures the rule catalog against the project's sessions and writes
+//       .agent/reports/als-knowledge.html (the Map · Inbox · Rules page).
+//   als accept <rule id> [--project <dir>] [--rules <file>]
+//   als reject <rule id> ...
+//       A person's decision on a proposed rule: accept makes it active, reject
+//       retires it. Only the rule's status changes in the catalog file.
+//   als record
+//       A Claude Code hook: reads the hook's JSON on stdin and appends the
+//       session's facts under .agent/als/events/. Always exits 0.
+//   als rules
+//       The live rules and situations, for an agent to read before it files
+//       a finding.
+//   als propose <rule id> --kind <tripwire|guide|skill> --situation <id>
+//       [--situation-label <label>] --target <path> --title <text> --note <text>
+//       [--session <id>]
+//       An agent's new finding, as a proposed rule in the Inbox. Refused when a
+//       live rule already covers the situation and target: +1 that one instead.
+//   als plus <rule id> --note <text> [--session <id>]
+//       The same thing happened again: one more vote on a proposed or active rule.
+//
+// --project defaults to the current directory, --rules to
+// docs/agents/rules.json inside it, --days to 30 (0 = every session), --out to
+// .agent/reports/als-knowledge.html inside the project.
+
+import fs from "node:fs";
+import path from "node:path";
+
+import { readSessions } from "../lib/facts.mjs";
+import { buildKnowledge, setRuleStatus } from "../lib/knowledge.mjs";
+import { recordHook } from "../lib/hookRecorder.mjs";
+import { plusRule, proposeRule, reviewList } from "../lib/proposals.mjs";
+import { renderKnowledgePage } from "../lib/knowledgePage.mjs";
+
+const DAY = 24 * 60 * 60 * 1000;
+
+function parse(argv) {
+  const [command, ...rest] = argv;
+  const opts = { command, args: [], flags: {}, project: process.cwd(), rules: null, out: null, days: 30 };
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i];
+    if (a === "--project") opts.project = path.resolve(rest[++i]);
+    else if (a === "--rules") opts.rules = path.resolve(rest[++i]);
+    else if (a === "--out") opts.out = path.resolve(rest[++i]);
+    else if (a === "--days") opts.days = Number(rest[++i]);
+    else if (a.startsWith("--")) opts.flags[a.slice(2)] = rest[++i];
+    else opts.args.push(a);
+  }
+  opts.rules ??= path.join(opts.project, "docs/agents/rules.json");
+  return opts;
+}
+
+function main() {
+  if (process.argv[2] === "record") {
+    const projectDir = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+    recordHook(fs.readFileSync(0, "utf8"), { projectDir });
+    return;
+  }
+  const opts = parse(process.argv.slice(2));
+  if (opts.command === "knowledge") {
+    const catalog = JSON.parse(fs.readFileSync(opts.rules, "utf8"));
+    const sinceMs = opts.days > 0 ? Date.now() - opts.days * DAY : 0;
+    const k = buildKnowledge(catalog, readSessions({ projectDir: opts.project, sinceMs }));
+    const out = opts.out ?? path.join(opts.project, ".agent/reports/als-knowledge.html");
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, renderKnowledgePage(k, { project: path.basename(opts.project), generatedAt: Date.now() }));
+    console.log(`${out}: ${k.rules.length} rules, ${k.inbox.length} proposed, ${k.sessions} sessions`);
+    return;
+  }
+  if (opts.command === "accept" || opts.command === "reject") {
+    const id = opts.args[0];
+    if (!id) throw new Error(`usage: als ${opts.command} <rule id>`);
+    setRuleStatus(opts.rules, id, opts.command === "accept" ? "active" : "retired");
+    console.log(`${id}: ${opts.command === "accept" ? "active" : "retired"} in ${path.relative(process.cwd(), opts.rules) || opts.rules}`);
+    return;
+  }
+  if (opts.command === "rules") {
+    process.stdout.write(reviewList(JSON.parse(fs.readFileSync(opts.rules, "utf8"))));
+    return;
+  }
+  if (opts.command === "propose") {
+    const f = opts.flags;
+    proposeRule(opts.rules, { id: opts.args[0], kind: f.kind, title: f.title, situation: f.situation, situationLabel: f["situation-label"], target: f.target, note: f.note, session: f.session });
+    console.log(`${opts.args[0]}: proposed; it is in the Inbox for a person to accept`);
+    return;
+  }
+  if (opts.command === "plus") {
+    plusRule(opts.rules, opts.args[0], { note: opts.flags.note, session: opts.flags.session });
+    console.log(`${opts.args[0]}: +1`);
+    return;
+  }
+  throw new Error("usage: als knowledge [--days <n>] [--out <file>] | accept <id> | reject <id> | record | rules | propose <id> ... | plus <id> --note <text>  [--project <dir>] [--rules <file>]");
+}
+
+try {
+  main();
+} catch (err) {
+  console.error(err?.message ?? err);
+  process.exit(1);
+}
