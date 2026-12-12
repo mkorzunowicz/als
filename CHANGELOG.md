@@ -2,6 +2,10 @@
 
 Read by `ADOPT.md` › Upgrading: what an adopted project has to carry over.
 
+## 0.4.1
+
+- **Windows paths.** File facts now use `/` separators, as catalog patterns are written; on Windows every rule matched on a path never fired at the gate and was miscounted on the map. Nothing to carry over: the next sessions record correctly; earlier Windows sessions keep their `\` paths.
+
 ## 0.4.0
 
 - **Guardrails.** A rule's `instead` is what the gate's refusal tells the agent to do; every refusal is logged (`.agent/als/refusals.jsonl`) and a `never` rule shows on the map as refusals and breaches, not a follow rate. `als propose --never --instead …` files one.
