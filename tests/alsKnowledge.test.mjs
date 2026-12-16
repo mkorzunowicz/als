@@ -100,6 +100,22 @@ describe("readSessions", () => {
     assert.doesNotMatch(JSON.stringify(s), /ghp_|secret prompt|origin/);
   });
 
+  // The overlay's chat log names a Skill call in its target; before, it was empty, so every "load skill X
+  // first" rule counted as broken in every chat-log session.
+  it("reads a chat log's Skill call as the skill it names", () => {
+    const projectDir = tmp();
+    fs.mkdirSync(path.join(projectDir, ".agent/sessions"), { recursive: true });
+    fs.writeFileSync(
+      path.join(projectDir, ".agent/sessions/s1.jsonl"),
+      jsonl([
+        { ts: 1000, type: "tool", name: "Skill", target: "code-review" },
+        { ts: 1001, type: "tool", name: "Skill", target: "" },
+        { ts: 1002, type: "tool", name: "Skill", target: "ghp_abcdefabcdefabcdefabcdef" },
+      ]),
+    );
+    assert.deepEqual(readSessions({ projectDir })[0].facts.map((f) => f.skill), ["code-review", undefined, "?"]);
+  });
+
   it("prefers the recorder's file over the chat log for the same session, and drops old sessions", () => {
     const projectDir = tmp();
     fs.mkdirSync(path.join(projectDir, ".agent/sessions"), { recursive: true });
