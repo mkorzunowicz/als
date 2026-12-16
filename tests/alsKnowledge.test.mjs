@@ -194,6 +194,24 @@ describe("buildKnowledge", () => {
     assert.equal(rule("expo-upgrade").health, "unmeasured");
     assert.equal(buildKnowledge(catalog, []).rules.find((r) => r.id === "read-pitfalls").health, "idle");
   });
+  // A rule whose situation the facts can't see still shows whether its target
+  // is in use at all: before this, a skill loaded in a dozen sessions read
+  // "not measured", no different from one nobody had opened.
+  it("counts the sessions that loaded a rule's target, measured or not", () => {
+    const withUse = [
+      ...sessions,
+      { id: "d", facts: [f("Skill", { skill: "expo-upgrade" })] },
+      { id: "e", facts: [f("Read", { file: ".claude/skills/expo-upgrade/SKILL.md" }), f("Skill", { skill: "expo-upgrade" })] },
+      { id: "g", facts: [f("Read", { file: "i18n/context.json" })] },
+    ];
+    const k2 = buildKnowledge(catalog, withUse);
+    const used = (id) => k2.rules.find((r) => r.id === id).used;
+    assert.equal(used("expo-upgrade"), 2, "a Skill call or a read of the skill's file, once per session");
+    assert.equal(used("read-pitfalls"), 2, "a read of the doc itself");
+    assert.equal(used("i18n-four"), 1, "a read of anything inside a folder target");
+    assert.equal(used("git-wrapper"), 0);
+    assert.equal(k2.inbox.find((r) => r.id === "no-pipe").used, null, "AGENTS.md is always loaded: nothing to count");
+  });
   it("leaves retired rules out of the map and keeps proposals apart for the inbox", () => {
     assert.equal(rule("old-rule"), undefined);
     assert.deepEqual(k.inbox.map((r) => r.id), ["no-pipe"]);
@@ -232,6 +250,13 @@ describe("renderKnowledgePage", () => {
     assert.match(html, /data-testid="als-outcomes-read-pitfalls"/);
     assert.match(html, /Checks passed at the end<\/td><td>1 of 1<\/td><td>0 of 1/);
     assert.doesNotMatch(html, /<script>alert/);
+  });
+
+  it("shows an unmeasured rule's use instead of a blank", () => {
+    const used = [...sessions, { id: "d", facts: [f("Skill", { skill: "expo-upgrade" })] }];
+    const html = renderKnowledgePage(buildKnowledge(catalog, used), { project: "tsyk", generatedAt: 0 });
+    assert.match(html, /used in 1/);
+    assert.match(html, /Not measured: .*? Its target was loaded in 1 of 4 sessions\./);
   });
 });
 

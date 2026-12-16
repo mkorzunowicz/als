@@ -156,6 +156,12 @@ dated when it was committed, not when it reached the branch the sessions ran on.
 - **Health**: `ok` (followed in ≥ 90% of sessions where it came up), `warn`
   (≥ 60%), `err`, `idle` (never came up), `unmeasured` (the facts can't see
   the situation). Idle and unmeasured are never counted as followed.
+- **Used**: how many sessions loaded the rule's target (a Skill call, or a
+  Read of the file or of anything in its folder), counted for every rule,
+  measured or not; none for AGENTS.md or CLAUDE.md, which every session
+  starts with. An unmeasured rule shows it in place of a rate ("used in 9").
+  Use is not following: it says the target is reached, not that it was
+  reached at the right moment.
 
 ## Proposals and votes
 
@@ -236,6 +242,93 @@ The unit is the session: a rule "came up" in a session where its situation
 occurred at least once. Two limits to read the numbers with: a doc read in an
 earlier session of the same chat doesn't count, and reads through the shell
 (`cat`) aren't seen, only the Read tool.
+
+## Writing a rule
+
+A rule is three parts written together: the **trigger** (its situation's
+`when`), the **target** and the **check**. Without a trigger and a check a
+rule is a sentence in a file: the map shows only its use, and the gate can't
+act on it. So a rule is accepted with all three, or with a line in its
+`followedMeans` saying why the facts can't see it yet.
+
+### The trigger
+
+The trigger is the one tool call that means the situation has come up. Pick
+it in this order:
+
+1. **The call the agent makes when it commits to the action**, and only
+   then: `mcp__app__handoff` for starting a worker chat, `mcp__app__publish`
+   for opening a PR, a Write under `.changeset/`. One call, one meaning.
+2. **A file path that only this work touches**: `^i18n/translations\.ts$`,
+   `^convex/schema\.ts$`.
+3. **Not a broad proxy.** "Any `.tsx` write" for "a visible UI change" also
+   fires on a fix that restores the intended look, which the rule exempts.
+   Every such false break lowers a correct rule's rate, and at `jit` or
+   `enforced` the gate refuses innocent calls. A noisy trigger is worse than
+   none: leave the situation at `when: null` (its use is still counted).
+
+Before accepting a trigger, measure it on the sessions you have: `als
+knowledge`, then open three of the sessions where the rule shows as broken
+(`als session <id>`). If one is not a real breach, the trigger is too broad.
+`als try <Tool> <arg>` shows what the gate would do with one call.
+
+Several rules can share a situation: reuse an id from `als rules` before
+adding one.
+
+### Situations that start with the user
+
+Some situations begin in what the user says ("start #66", "let's design
+this"), not in a tool call. The facts can't see them: the recorder keeps a
+prompt's length, never its words. Two ways to measure them, best first:
+
+- **Trigger on the action the rule leads to, and check backwards.** "Start
+  an issue" is followed when the start-issue skill is loaded before the
+  `handoff` call. The catch is a call shared with other work (a handoff that
+  is not for an issue): narrow it with the call's own facts where they
+  differ, or accept the noise only at `prose`.
+- **Leave it unmeasured** and read its use: whether the target is reached at
+  all is still worth knowing.
+
+### The check
+
+| The rule says | Check |
+|---|---|
+| read X / load skill Z before doing Y (guide, skill) | `before`: the matcher for loading the target (`{ "skill": "z" }`, or `{ "tools": ["Read"], "file": "x\\.md$" }`) |
+| do Y this way, not that way (tripwire) | `not`: the wrong variant of the situation's own call |
+| when you do Y, also do W (tripwire) | `alsoInSession`: one matcher per companion step |
+| never do Y (guardrail) | `never`, with `instead` |
+
+A `before` check matches the same loading the **used** count sees: a Skill
+call or a Read of the target. A read through the shell (`cat`) is not seen.
+
+### How the gate runs a rule
+
+On every tool call, `als gate` (PreToolUse) takes the active rules at `jit`
+and `enforced` whose situation's `when` matches the call, and judges each
+check against the session so far, read from the transcript:
+
+- `before`: has a matching fact come earlier in this session?
+- `not`: does this call match the forbidden variant?
+- `never`: the call itself is the breach.
+
+A `jit` rule that fails refuses the call once per session, with its title and
+`followedMeans`; the retry goes through. An `enforced` rule refuses until the
+check passes, and a guardrail's refusal says its `instead`. `alsoInSession`
+can only be judged at the end, so it stays with the map. So a rule can only
+be raised past `prose` once it has a trigger and a check the gate can judge,
+and a trigger that is too broad at `prose` (a low rate) becomes a blocker at
+`jit`.
+
+### From proposal to measured rule
+
+1. An agent proposes: situation, target, level, `check: null`, the finding as
+   its first vote.
+2. A person accepts, and in the same commit writes the `when` (if the
+   situation has none) and the `check`, or a `followedMeans` saying why it
+   can't be seen yet.
+3. The map shows it from the next `als knowledge`: a rate, or its use while
+   unmeasured.
+4. A broken rule's next level is the fix: `prose` → `jit` → `enforced`.
 
 ## Not yet
 

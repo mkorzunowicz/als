@@ -79,6 +79,21 @@ describe("proposeRule", () => {
     assert.deepEqual(read(file).situations.at(-1), { id: "deploy", label: "Deploy to dev", when: null });
   });
 
+  // A label alone used to write `"id": undefined` into the catalog text and
+  // fail on its own JSON, an error that named neither flag.
+  it("makes a new situation's id from its label when only the label is given", () => {
+    const file = catalogFile();
+    proposeRule(file, { ...proposal, situation: undefined, situationLabel: "Running overlay tests" });
+    const after = read(file);
+    assert.deepEqual(after.situations.at(-1), { id: "running-overlay-tests", label: "Running overlay tests", when: null });
+    assert.equal(after.rules.at(-1).situation, "running-overlay-tests");
+  });
+
+  it("asks for a situation when neither an id nor a label is given", () => {
+    const file = catalogFile();
+    assert.throws(() => proposeRule(file, { ...proposal, situation: undefined }), /a situation is required/);
+  });
+
   it("rejects a missing note, a bad kind or a bad id", () => {
     const file = catalogFile();
     assert.throws(() => proposeRule(file, { ...proposal, note: " " }), /note/);
