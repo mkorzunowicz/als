@@ -1,6 +1,6 @@
 # Visual reports
 
-Reached from the `html` skill, step 1: findings, a comparison, a status or a set of numbers, laid out for a phone. A report earns HTML over Markdown when it needs a table that would wrap badly, side-by-side comparison, colour-coded status, a diagram or a chart; otherwise write the `.md`.
+Reached from the `html` skill, step 1 (a report): findings, a comparison, a status or a set of numbers, laid out for a phone. A report earns HTML over Markdown when it needs a table that would wrap badly, side-by-side comparison, colour-coded status, a diagram or a chart; otherwise write the `.md`.
 
 ## Shape
 
@@ -11,13 +11,14 @@ Reached from the `html` skill, step 1: findings, a comparison, a status or a set
 
 ## Pieces
 
+- **Tokens**: CSS custom properties from the project's theme source (see the `mockup` skill's [references/tokens.md](../../mockup/references/tokens.md)) for page, card, text and status (`--bg`, `--card`, `--border`, `--text`, `--text-2`, `--primary`, `--success`, `--warning`, `--error`), light and dark.
 - **Tables**: in an `overflow-x: auto` wrapper; first column sticky (`position: sticky; left: 0; background: var(--bg)`) when there are more than three columns; numbers right-aligned with `font-variant-numeric: tabular-nums`. A table of more than five columns on a phone usually reads better as one card per row.
 - **Comparisons** (option A vs B, before vs after): a grid of two or three columns that collapses to one at 390 px (`grid-template-columns: repeat(auto-fit, minmax(260px, 1fr))`), the same rows in the same order in each.
-- **Status**: a small chip with a word and a colour (`ok`, `failing`, `pending`), never colour alone. Use the product's tokens (see `mockups.md`) (`--success`, `--warning`, `--error` on `--card`).
+- **Status**: a small chip with a word and a colour (`ok`, `failing`, `pending`), never colour alone (`--success`, `--warning`, `--error` on `--card`).
 - **Numbers**: a big figure only for the one number the report is about; the rest sit in tables.
 - **Code, paths, commands**: `<code>` / `<pre>` in the system mono, `--card` background, `overflow-x: auto`, `white-space: pre`.
 - **Links** to files, PRs or other pages: relative paths for files in the project (`.agent/reports/other.html`), full URLs for PRs and issues. Each one names its target.
-- **Diagrams**: follow `diagrams.md`. **Charts**: follow the `dataviz` skill, drawn as inline SVG in this file.
+- **Diagrams**: drawn by the `diagram` skill. **Charts**: inline SVG in this file, keeping the skin and 390 px rules.
 
 ## Checklist
 

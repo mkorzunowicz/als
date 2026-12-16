@@ -2,6 +2,13 @@
 
 Read by `ADOPT.md` › Upgrading: what an adopted project has to carry over.
 
+## 0.7.0
+
+- **`html` split into `mockup`, `diagram` and `html`.** `mockup` handles 2-3 UI options side by side (phone, desktop window or browser frames, tokens in `references/tokens.md`) and `diagram` handles inline SVG and Markdown text diagrams (`references/types.md`, adding a `Before / after` type); both render HTML pages through `html`, which keeps the shared page rules, source check and visual reports.
+- **`improve-codebase-architecture` and `pr` use `diagram`.** Architecture reviews write offline pages under `.agent/reports/` via `html` and draw before/after diagrams with `diagram` (no Tailwind or Mermaid CDN, no temp-dir open); `pr` uses text diagrams instead of Mermaid so PR bodies read the same in plain Markdown viewers as on GitHub.
+- **Template updates.** `template/AGENTS.md` updates the UI-mockup tripwire to `mockup` and adds a "Drawing a diagram" tripwire; `template/rules.json` points `mockup-first` at `.claude/skills/mockup/SKILL.md` and adds `draw-diagram` / `diagram-skill`.
+- Carry over: copy `mockup` and `diagram`, update `html`, `improve-codebase-architecture` and `pr`, remove `skills/html/references/mockups.md` and `skills/html/references/diagrams.md`, and merge the tripwire and catalog rule updates.
+
 ## 0.6.1
 
 - **Skills in chat logs.** A chat log's Skill call is read as the skill its target names (the tsyk overlay writes it there from its next release), so "load skill X first" rules stop counting every chat-log session as broken. Older logs left the target empty and stay unnamed. Nothing to carry over.

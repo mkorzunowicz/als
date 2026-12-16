@@ -1,6 +1,31 @@
-# Diagrams
+---
+name: diagram
+description: A diagram (architecture, sequence, flow, state, data model, deployment, before/after) as inline SVG on a phone-readable HTML page, or as a text diagram where only Markdown goes. Use whenever you draw one: in a design discussion, a report, an architecture review, a PR or issue body.
+---
 
-Reached from the `html` skill, step 1: one HTML page holding one or two inline SVG diagrams. Condensed from diagram-design; its Python checks, PNG export and Google Fonts are gone.
+Adapted from cathrynlavery/diagram-design@8a6398c954b6 (MIT), made project-neutral: its Python checks, PNG export and Google Fonts are gone.
+
+## Steps
+
+### 1. Pick the medium
+
+- **A page the user opens** (a design discussion, an explanation, a report, an architecture review): HTML, one page holding one or two inline SVG diagrams, rendered by the `html` skill.
+- **Markdown that travels** (a PR or issue body, a commit message, a `.md` doc): a text diagram in a ```` ```text ```` block, read the same on GitHub and in any plain-text or phone Markdown viewer. See "Text diagrams".
+
+**Done when** you can name the medium and, for HTML, the file it lands in (`.agent/reports/<subject>-<type>.html`).
+
+### 2. Plan the diagram
+
+Read the section of [references/types.md](references/types.md) for your type. Write in your working notes every node, every arrow with its label, and the one or two accent elements; then run the deletion pass below against it.
+
+**Done when** the plan is within the budget and every node and arrow survives the deletion pass.
+
+### 3. Render it
+
+- **HTML**: invoke the `html` skill and follow its steps from step 2 with this plan. Its check reads the checklist below; its reply is the link, then the two or three findings that matter, in text, for a reader who never opens the file.
+- **Text**: write the block where it goes, then read it against the checklist items that apply (deletion, budget, labels) and "Text diagrams".
+
+**Done when** the `html` skill's step 5 is done, or the text block sits in its destination and passes the checks.
 
 ## When a diagram
 
@@ -57,19 +82,22 @@ Type: names in the system sans, 12-13 px, weight 600. Technical strings (ports, 
 - Plain is the house style: no shadows, no glow, no gradients, radius 6-8 at most.
 - Accessible: `<svg role="img" aria-labelledby="<slug>-title <slug>-desc">` with `<title id="<slug>-title">` first and a one-sentence `<desc>` about the content.
 
-## Types
+## Text diagrams
 
-**Architecture**: components and connections in one snapshot. Group by tier or trust boundary (renderer, main process, worker, backend) with zone rects (`--paper-2` wash, `--rule` border, a small label on a paper mask at top-left, 16 px above the first node). One flow direction, held. Accent on the integration point or the new component.
+The same budget, deletion and labels, drawn in box-drawing characters in a ```` ```text ```` block:
 
-**Sequence**: messages between actors over time. Actors as boxes along the top (≤ 5; on a phone that is ≤ 4 at about 80 px apart), dashed lifelines down, messages as horizontal arrows top to bottom, never upward. Calls solid with a filled head; returns dashed with a filled head; fire-and-forget dashed with an open head. Activation bars (8 px wide) while an actor holds control. A branch (`alt` with ≤ 2 regions, `opt`, `loop`) is one framed fragment with its operator in a small tab and `[guard]` text; one fragment per diagram, no nesting. Accent on the one headline success message.
+- At most 60 columns, so a phone shows it whole; top to bottom flow, as on a page.
+- Boxes `┌─┐ │ └─┘`, arrows `─▶ ◀─ ▼ ▲`, a dashed return `◀ ─ ─`; one blank line between rows of boxes.
+- Emphasis is a word, not a colour: `(new)`, `(fails here)`, beside the one or two accent elements.
+- A sequence is actors across the top and one message per line below:
 
-**Flow** (decision logic): shape carries the kind: pill for start and end, rect for a step, diamond for a decision (≤ 3 exits, every exit labelled), small dot where branches merge. Top to bottom; Yes right, No down. Accent on the happy path or the one decision that matters.
-
-**State**: rounded rects for states, a filled dot for start, a ringed dot for end. Every transition labelled `event [guard] / action` (drop the parts you do not need); self-loops above the state. A transition "from any state" is one note (`* → failed on timeout`), not an arrow per state. More transitions than twice the states means two machines. Accent on the state the reader should notice (usually the error or the done state).
-
-**Data model**: entities as two-part boxes, name in the header, fields below in mono (`#` primary key, `→` reference). Lines join boxes with cardinality at each end (`1`, `N`, `0..1`) 10 px from the edge. Lay out so most lines are straight. Accent on the central entity. Read the entities from the schema source (an ORM model, SQL migrations, TypeScript types), not from memory.
-
-**Deployment**: where things run. Zones are real boundaries (a region, a cloud account, a machine, the user's desktop), dashed borders; nodes are hosts or managed services with a type tag; inside a node, artifact chips with a version (`overlay 0.115.1`). Replicas are an `×3` badge on one node. Paths labelled with protocol and port (`HTTPS 443`, `WS`); a path that crosses a zone is `--link`. If no placement decision shows (which host, which zone, which version), it is an architecture diagram instead.
+```text
+User          UI            Daemon
+ │ choose      │              │
+ │────────────▶│ prompt       │
+ │             │─────────────▶│
+ │             │◀ ─ ─ ─ ─ ─ ─ │ stream
+```
 
 ## Checklist
 

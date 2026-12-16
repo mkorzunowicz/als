@@ -86,16 +86,14 @@ src/
 └── transport/      # sends API requests
 ```
 
-- Show component interaction, control flow, or data flow with Mermaid:
+- Show component interaction, control flow, or data flow as a text diagram drawn by the `diagram` skill (its "Text diagrams"), which reads the same on GitHub and in any plain-text or phone Markdown viewer:
 
-```mermaid
-sequenceDiagram
-    participant User
-    participant UI
-    participant Daemon
-    User->>UI: choose command
-    UI->>Daemon: send expanded prompt
-    Daemon-->>UI: stream result
+```text
+User          UI            Daemon
+ │ choose      │              │
+ │────────────▶│ prompt       │
+ │             │─────────────▶│
+ │             │◀ ─ ─ ─ ─ ─ ─ │ stream
 ```
 
 - Use `diff` when the point is what changes and the surrounding shape already exists. Match the diff shape to the topic.

@@ -1,11 +1,13 @@
 ---
 name: html
-description: Single-file HTML pages the user opens in a browser or a phone viewer. Use for a UI mockup with options to pick from, a diagram (architecture, flow, sequence, state, data model, deployment), or a visual report.
+description: Single-file HTML pages read in a browser or phone viewer: the page rules, the source check, the reply link. Use for a visual report (findings, a comparison, a status, numbers), and from the `mockup` and `diagram` skills, which render through it.
 ---
 
-Adapted from anthropics/skills@6e83444fface (Apache-2.0) and cathrynlavery/diagram-design@8a6398c954b6 (MIT), made project-neutral.
+Adapted from anthropics/skills@6e83444fface (Apache-2.0), made project-neutral.
 
 The page is opened from a markdown link in your reply, on a desktop browser or on a **phone** (about 390 px wide, often in dark mode). It has to read well on both, so it is built phone first and widens.
+
+This skill renders; what goes on the page is the caller's. A mockup comes from the `mockup` skill, a diagram from the `diagram` skill, each with its plan, its checklist and its reply; they start at step 2. A visual report starts at step 1.
 
 ## Rules for every page
 
@@ -17,23 +19,15 @@ The page is opened from a markdown link in your reply, on a desktop browser or o
 
 ## Steps
 
-### 1. Pick the branch and read its reference
+### 1. Plan a report
 
-| The page is… | Read |
-|---|---|
-| A UI change to choose between: 2-3 options in phone or window frames (the AGENTS.md mockup tripwire) | [references/mockups.md](references/mockups.md) |
-| A diagram: architecture, sequence, flow, state, data model, deployment | [references/diagrams.md](references/diagrams.md) |
-| A visual report: findings, a comparison, a status, numbers | [references/visual-pages.md](references/visual-pages.md) |
+Read [references/visual-pages.md](references/visual-pages.md) in full. Write the plan in your working notes before any markup: each section's claim, the tokens (per `visual-pages.md`), and the one thing the reader should see first. A diagram in the report is drawn by the `diagram` skill.
 
-A report that carries a diagram reads both. Charts of data also go through the `dataviz` skill.
+**Done when** every section has a claim and the conclusion fits in two sentences.
 
-**Done when** the matching reference is read in full and you can name the branch's budget (options, nodes, sections) for this page.
+### 2. Hold the plan against the generic defaults
 
-### 2. Plan in a few lines
-
-Write the plan in your working notes before any markup: the content (each option's one-sentence idea, or each node and arrow, or each section's claim), the tokens (the project's theme, per `mockups.md`, for anything inside the product; the diagram skin otherwise), and the one thing the reader should see first.
-
-Then hold it against the generic defaults: identical cards in a row, a gradient hero, an ALL-CAPS eyebrow over every heading, `A · B · C` meta strings, numbered `01 / 02` markers on content that is no sequence, glow on dark. Each one stays only where the content asks for it; say what you changed.
+Identical cards in a row, a gradient hero, an ALL-CAPS eyebrow over every heading, `A · B · C` meta strings, numbered `01 / 02` markers on content that is no sequence, glow on dark. Each one stays only where the content asks for it; say what you changed.
 
 **Done when** every element in the plan earns its place: removing any one of them would lose information the reader needs.
 
@@ -59,15 +53,12 @@ for(const t of["div","section","svg","g","table","ul","figure","button","p"]){co
 console.log(p.length?p.join("\n"):"ok")' .agent/reports/<slug>.html
 ```
 
-Then read the file back once against the checklist of its reference, and do the 390 px arithmetic by hand: every fixed width (a phone frame, an SVG `min-width`, a table) either fits in 390 minus the page padding or sits in its own scroller.
+Then read the file back once against the caller's checklist (the `mockup` or `diagram` skill's, or `visual-pages.md`'s for a report), and do the 390 px arithmetic by hand: every fixed width (a phone frame, an SVG `min-width`, a table) either fits in 390 minus the page padding or sits in its own scroller.
 
-**Done when** the script prints `ok`, and every item of the reference's checklist holds or is fixed.
+**Done when** the script prints `ok`, and every item of the caller's checklist holds or is fixed.
 
 ### 5. Reply with the link
 
-The link goes in the **final text of the reply, after the last tool call**, so it lands in a message the user sees: `[Users search: three options](.agent/reports/users-search-mockup.html)`. Write each link once, in that final text.
+The link goes in the **final text of the reply, after the last tool call**, so it lands in a message the user sees: `[Relay: the reconnect sequence](.agent/reports/relay-sequence.html)`. Write each link once, in that final text. What follows the link is the caller's reply rule; for a report, the two or three findings that matter, in text, for a reader who never opens the file.
 
-- **Mockups and anything the user picks from:** link first, then one or two lines per option in plain words (what it is, what it costs, which you recommend and why), then "tell me A, B or C". End the turn there. On the phone a question card covers the chat and hides the link, so the `AskUserQuestion` card comes in the next turn, after the user has looked (or they answer in text). Its options are labelled exactly as on the page: "Option A: …".
-- **Diagrams and reports:** link, then the two or three findings that matter, in text, for a reader who never opens the file.
-
-**Done when** the reply's final text holds the link to the file written in step 3 and the turn ends without a question card over it.
+**Done when** the reply's final text holds the link to the file written in step 3, followed by what the caller's reply rule asks for.

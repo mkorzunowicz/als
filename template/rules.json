@@ -9,6 +9,7 @@
     { "id": "edit-agent-docs", "label": "Write a doc an agent reads", "when": { "tools": ["Edit", "Write", "MultiEdit"], "file": "^(AGENTS\\.md|CLAUDE\\.md|\\.claude/skills/.*\\.md|docs/agents/.*\\.md)$" } },
     { "id": "file-lesson", "label": "File a lesson", "when": { "cmd": "^als (propose|plus)$" } },
     { "id": "visible-ui-change", "label": "A visible UI change", "when": null },
+    { "id": "draw-diagram", "label": "Draw a diagram", "when": null },
     { "id": "new-module", "label": "Create a module", "when": null }
   ],
   "rules": [
@@ -66,7 +67,13 @@
     {
       "id": "mockup-first", "kind": "skill", "short": "Mockup first", "level": "prose", "status": "active",
       "title": "Mock a visible UI change before coding it",
-      "situation": "visible-ui-change", "target": ".claude/skills/html/SKILL.md", "source": "AGENTS.md › Tripwires",
+      "situation": "visible-ui-change", "target": ".claude/skills/mockup/SKILL.md", "source": "AGENTS.md › Tripwires",
+      "check": null
+    },
+    {
+      "id": "diagram-skill", "kind": "skill", "short": "Diagram skill", "level": "prose", "status": "active",
+      "title": "Draw a diagram with the diagram skill",
+      "situation": "draw-diagram", "target": ".claude/skills/diagram/SKILL.md", "source": "AGENTS.md › Tripwires",
       "check": null
     },
     {
