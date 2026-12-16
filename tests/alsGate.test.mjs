@@ -27,12 +27,14 @@ const catalog = {
     { id: "edit-source", label: "Edit source", when: { tools: ["Edit", "Write"], file: "^src/.*\\.ts$" } },
     { id: "open-pr", label: "Open a PR", when: { cmd: "^gh pr$" } },
     { id: "read-secrets", label: "Read secrets", when: { tools: ["Read"], file: "\\.env$" } },
+    { id: "edit-docs", label: "Edit docs", when: { tools: ["Edit"], file: "^docs/.*\\.md$" } },
     { id: "start-issue", label: "Start an issue", when: { tools: ["mcp__app__handoff"], issue: true } },
   ],
   rules: [
     { id: "tdd-first", kind: "skill", level: "enforced", status: "active", title: "Load tdd before writing source", situation: "edit-source", target: ".claude/skills/tdd/SKILL.md", check: { before: { skill: "tdd" } } },
     { id: "review-first", kind: "skill", level: "jit", status: "active", title: "Run code-review before a PR", situation: "open-pr", target: ".claude/skills/code-review/SKILL.md", check: { before: { skill: "code-review" } } },
     { id: "no-secrets", kind: "tripwire", level: "enforced", status: "active", title: "Leave secret files unread", situation: "read-secrets", target: "AGENTS.md", check: { never: true } },
+    { id: "read-guide", kind: "guide", level: "enforced", status: "active", title: "Read the writing guide before editing docs", situation: "edit-docs", target: "docs/guide.md", check: { before: { tools: ["Read"], file: "^docs/guide\\.md$" } } },
     { id: "start-issue-skill", kind: "skill", level: "enforced", status: "active", title: "Load start-issue before a handoff for an issue", situation: "start-issue", target: ".claude/skills/start-issue/SKILL.md", check: { before: { skill: "start-issue" } } },
     { id: "prose-only", kind: "skill", level: "prose", status: "active", title: "Only measured", situation: "edit-source", target: "x", check: { before: { skill: "nope" } } },
   ],
@@ -104,6 +106,13 @@ describe("als gate", () => {
     const loaded = project([["Skill", { skill: "start-issue" }]]);
     assert.equal(hook("gate", loaded, pre("mcp__app__handoff", { issue: { number: 66 } })), null);
     assert.deepEqual(callFact("mcp__app__handoff", { issue: { number: 66, title: "secret plan" } }, "/p"), { ts: 0, tool: "mcp__app__handoff", issue: true });
+  });
+
+  it("a doc read with cat satisfies a rule that asks for reading it first", () => {
+    const fresh = project([]);
+    assert.ok(denied(hook("gate", fresh, pre("Edit", { file_path: `${fresh.dir}/docs/a.md` }))));
+    const p = project([["Bash", { command: "sed -n 1,40p docs/guide.md" }]]);
+    assert.equal(hook("gate", p, pre("Edit", { file_path: `${p.dir}/docs/a.md` })), null);
   });
 
   it("with no catalog or a broken payload it stays silent", () => {

@@ -16,7 +16,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
 
-import { commandFacts } from "../lib/commands.mjs";
+import { commandFacts, shellReads } from "../lib/commands.mjs";
+import { callFact } from "../lib/calls.mjs";
 import { readSessions } from "../lib/facts.mjs";
 import { buildKnowledge, setRuleStatus } from "../lib/knowledge.mjs";
 import { renderKnowledgePage } from "../lib/knowledgePage.mjs";
@@ -43,6 +44,31 @@ describe("commandFacts piped", () => {
     // CLIs whose verb is their first argument keep it, so its class is right.
     assert.deepEqual(commandFacts("npx expo install x"), { class: "install", head: "npx expo install", piped: false });
     assert.equal(commandFacts("npx electron-forge make").class, "build");
+  });
+});
+
+// Agents often read a doc with `cat` or `sed -n` instead of the Read tool. Those reads were invisible, so
+// a "read X first" rule counted as broken in sessions that followed it (4 of 20 read-design breaks).
+describe("shellReads", () => {
+  it("takes the files a reading command prints, and nothing else", () => {
+    assert.deepEqual(shellReads("cat docs/agents/design.md"), ["docs/agents/design.md"]);
+    assert.deepEqual(shellReads("sed -n 1,80p docs/a.md"), ["docs/a.md"]);
+    assert.deepEqual(shellReads("sed -n -e 5p docs/a.md"), ["docs/a.md"]);
+    assert.deepEqual(shellReads("head -n 40 a.md b.md | grep x"), ["a.md", "b.md"]);
+    assert.deepEqual(shellReads("tail -50 log.txt"), ["log.txt"]);
+    assert.deepEqual(shellReads("cd docs && cat agents/design.md"), ["docs/agents/design.md"]);
+    assert.deepEqual(shellReads("nl -ba src/x.ts; less README.md"), ["src/x.ts", "README.md"]);
+  });
+  it("is empty for commands that do not print a file", () => {
+    assert.deepEqual(shellReads("sed -i s/a/b/ x.md"), [], "an in-place edit is no read");
+    assert.deepEqual(shellReads("npm test"), []);
+    assert.deepEqual(shellReads("echo hi > a.md"), []);
+    assert.deepEqual(shellReads("cat <<EOF > a.md"), []);
+    assert.deepEqual(shellReads("cat"), []);
+  });
+  it("becomes the call's reads, project paths only", () => {
+    assert.deepEqual(callFact("Bash", { command: "cat /p/docs/a.md /etc/passwd" }, "/p").reads, ["docs/a.md"]);
+    assert.equal(callFact("Bash", { command: "ls" }, "/p").reads, undefined);
   });
 });
 
@@ -211,6 +237,14 @@ describe("buildKnowledge", () => {
     assert.equal(used("i18n-four"), 1, "a read of anything inside a folder target");
     assert.equal(used("git-wrapper"), 0);
     assert.equal(k2.inbox.find((r) => r.id === "no-pipe").used, null, "AGENTS.md is always loaded: nothing to count");
+  });
+  it("counts a doc read through the shell as reading it, for the check and the used count", () => {
+    const viaShell = [{ id: "s", facts: [f("Bash", { cmd: { class: "other", head: "cat", piped: false }, reads: ["docs/agents/ui-pitfalls.md"] }), f("Edit", { file: "app/z.tsx" })] }];
+    const r = buildKnowledge(catalog, viaShell).rules.find((x) => x.id === "read-pitfalls");
+    assert.deepEqual(pick(r), { cameUp: 1, followed: 1, broken: 0, health: "ok" });
+    assert.equal(r.used, 1);
+    const edits = buildKnowledge(catalog, [{ id: "e", facts: [f("Bash", { cmd: { class: "other", head: "cat", piped: false }, reads: ["app/z.tsx"] })] }]);
+    assert.equal(edits.rules.find((x) => x.id === "read-pitfalls").cameUp, 0, "a shell read is no Edit");
   });
   it("leaves retired rules out of the map and keeps proposals apart for the inbox", () => {
     assert.equal(rule("old-rule"), undefined);

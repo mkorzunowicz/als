@@ -2,6 +2,10 @@
 
 Read by `ADOPT.md` › Upgrading: what an adopted project has to carry over.
 
+## 0.6.0
+
+- **Reads through the shell count.** A shell line that prints a project file (`cat`, `head`, `tail`, `sed -n`, `less`, `nl`, `bat`, after any `cd`) records its path in `reads`; a matcher asking for a Read, and the used count, take it. A "read X first" rule no longer counts as broken when the doc was read with `cat`. Earlier recorder sessions kept no commands, so only chat-log sessions gain it in hindsight. Nothing to carry over.
+
 ## 0.5.0
 
 - **`issue` in a matcher.** A call that names an issue (a handoff filed under one) carries `issue: true` in its facts, never which issue; `{ "tools": ["mcp__app__handoff"], "issue": true }` is "start an issue" without the handoffs for other work.

@@ -27,7 +27,7 @@ Every line has `v` (1), `ts`, `logId`, `engine` and `model`, plus one `kind`:
 |---|---|
 | `turn.started` | `promptChars` (the length, never the text) |
 | `session` | `engineSession`: the engine's own id, e.g. the Claude transcript name |
-| `tool` | `id`, `tool`; `cmd: {class, head}` for shell commands; `file` (relative to the project, or `<outside>`); `files` (a count); `skill` |
+| `tool` | `id`, `tool`; `cmd: {class, head}` for shell commands; `file` (relative to the project, or `<outside>`); `files` (a count); `skill`; `reads`: the project files a shell line prints (`cat`, `head`, `tail`, `sed -n`, `less`, `nl`, `bat`), paths only |
 | `tool.result` | `id`, `ok`, `exitCode`, `reason`: `exit`, `denied`, `invalid` or `error`; `check: {pass, failed, passed}` for a check |
 | `turn.completed` | `costUsd`, `contextTokens`, `isError`, `stop`; `tokens: {input, output, cacheRead, cacheWrite}` when reported |
 | `compact` | `trigger`, `preTokens`, `postTokens` |
@@ -242,8 +242,9 @@ A **check** says when a session followed the rule:
 
 The unit is the session: a rule "came up" in a session where its situation
 occurred at least once. Two limits to read the numbers with: a doc read in an
-earlier session of the same chat doesn't count, and reads through the shell
-(`cat`) aren't seen, only the Read tool.
+earlier session of the same chat doesn't count, and a read through the shell
+counts only when it prints the file (`cat`, `sed -n`, `head`, …), not a `grep`
+or a script.
 
 ## Writing a rule
 
@@ -302,7 +303,8 @@ prompt's length, never its words. Two ways to measure them, best first:
 | never do Y (guardrail) | `never`, with `instead` |
 
 A `before` check matches the same loading the **used** count sees: a Skill
-call or a Read of the target. A read through the shell (`cat`) is not seen.
+call or a Read of the target; a matcher asking for a Read also takes a file
+printed through the shell (`cat x`, `sed -n 1,80p x`).
 
 ### How the gate runs a rule
 
