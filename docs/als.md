@@ -227,7 +227,9 @@ hook lets the call through.
 
 A **matcher** (`when`) matches one fact; every field given must match: `tools`
 (names), `file` (regex on the project path), `cmd` (regex on the verb),
-`class` (command classes), `piped`, `skill`, `any` (one of several matchers).
+`class` (command classes), `piped`, `skill`, `issue` (the call names an issue,
+like a handoff filed under one; which issue is not kept), `any` (one of
+several matchers).
 
 A **check** says when a session followed the rule:
 
@@ -285,7 +287,8 @@ prompt's length, never its words. Two ways to measure them, best first:
   an issue" is followed when the start-issue skill is loaded before the
   `handoff` call. The catch is a call shared with other work (a handoff that
   is not for an issue): narrow it with the call's own facts where they
-  differ, or accept the noise only at `prose`.
+  differ (`{ "tools": ["mcp__app__handoff"], "issue": true }`), or accept
+  the noise only at `prose`.
 - **Leave it unmeasured** and read its use: whether the target is reached at
   all is still worth knowing.
 

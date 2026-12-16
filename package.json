@@ -1,6 +1,6 @@
 {
   "name": "als",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "private": true,
   "description": "Agent Learning System: records what coding agents do, measures the project's rules against it, and carries a starter AGENTS.md, skills and stack guides into new projects.",
   "type": "module",

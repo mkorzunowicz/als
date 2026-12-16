@@ -2,8 +2,9 @@
 
 Read by `ADOPT.md` › Upgrading: what an adopted project has to carry over.
 
-## Unreleased
+## 0.5.0
 
+- **`issue` in a matcher.** A call that names an issue (a handoff filed under one) carries `issue: true` in its facts, never which issue; `{ "tools": ["mcp__app__handoff"], "issue": true }` is "start an issue" without the handoffs for other work.
 - **Used, for every rule.** The map counts the sessions that loaded each rule's target (a Skill call, or a Read of the file or inside its folder), measured or not; an unmeasured rule shows "used in N" instead of a blank. Nothing to carry over.
 - **`als propose --situation-label` alone** makes the situation id from the label, and a missing situation is named as such (it used to fail on `"id": undefined` in the catalog text).
 - **Writing a rule** (`docs/als.md`): how a trigger, target and check are chosen together, situations that start with the user, how the gate runs a rule, and the path from proposal to measured rule. Carry over: when you accept a rule, write its `when` and `check` in the same commit.

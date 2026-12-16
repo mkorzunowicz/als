@@ -27,11 +27,13 @@ const catalog = {
     { id: "edit-source", label: "Edit source", when: { tools: ["Edit", "Write"], file: "^src/.*\\.ts$" } },
     { id: "open-pr", label: "Open a PR", when: { cmd: "^gh pr$" } },
     { id: "read-secrets", label: "Read secrets", when: { tools: ["Read"], file: "\\.env$" } },
+    { id: "start-issue", label: "Start an issue", when: { tools: ["mcp__app__handoff"], issue: true } },
   ],
   rules: [
     { id: "tdd-first", kind: "skill", level: "enforced", status: "active", title: "Load tdd before writing source", situation: "edit-source", target: ".claude/skills/tdd/SKILL.md", check: { before: { skill: "tdd" } } },
     { id: "review-first", kind: "skill", level: "jit", status: "active", title: "Run code-review before a PR", situation: "open-pr", target: ".claude/skills/code-review/SKILL.md", check: { before: { skill: "code-review" } } },
     { id: "no-secrets", kind: "tripwire", level: "enforced", status: "active", title: "Leave secret files unread", situation: "read-secrets", target: "AGENTS.md", check: { never: true } },
+    { id: "start-issue-skill", kind: "skill", level: "enforced", status: "active", title: "Load start-issue before a handoff for an issue", situation: "start-issue", target: ".claude/skills/start-issue/SKILL.md", check: { before: { skill: "start-issue" } } },
     { id: "prose-only", kind: "skill", level: "prose", status: "active", title: "Only measured", situation: "edit-source", target: "x", check: { before: { skill: "nope" } } },
   ],
 };
@@ -89,6 +91,19 @@ describe("als gate", () => {
     assert.ok(denied(hook("gate", p, pre("Read", { file_path: `${p.dir}/.env` }))));
     assert.equal(hook("gate", p, pre("Read", { file_path: `${p.dir}/src/a.ts` })), null);
     assert.equal(hook("gate", p, pre("Bash", { command: "ls" })), null);
+  });
+
+  // "Start an issue" begins in the user's words, which are never recorded. The
+  // handoff that follows says it is for an issue by carrying one; the fact
+  // keeps only that it did, so a handoff for other work is not the situation.
+  it("a call that names an issue can be its own situation", () => {
+    const p = project([]);
+    const handoff = (input) => hook("gate", p, pre("mcp__app__handoff", input));
+    assert.equal(handoff({ task: "tidy the docs" }), null);
+    assert.ok(denied(handoff({ task: "build it", issue: { number: 66, title: "Push", url: "u" } })));
+    const loaded = project([["Skill", { skill: "start-issue" }]]);
+    assert.equal(hook("gate", loaded, pre("mcp__app__handoff", { issue: { number: 66 } })), null);
+    assert.deepEqual(callFact("mcp__app__handoff", { issue: { number: 66, title: "secret plan" } }, "/p"), { ts: 0, tool: "mcp__app__handoff", issue: true });
   });
 
   it("with no catalog or a broken payload it stays silent", () => {
