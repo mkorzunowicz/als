@@ -2,6 +2,10 @@
 
 Read by `ADOPT.md` › Upgrading: what an adopted project has to carry over.
 
+## 0.7.1
+
+- **A skill read is a skill loaded.** A `skill` matcher also takes a Read (or a `cat`) of `skills/<name>/SKILL.md`: engines without a Skill tool load skills that way, and were counted as skipping them. "Load skill X first" rules show more sessions following, also for sessions already recorded. Nothing to carry over; an `any` that listed the SKILL.md next to the skill can go.
+
 ## 0.7.0
 
 - **`html` split into `mockup`, `diagram` and `html`.** `mockup` handles 2-3 UI options side by side (phone, desktop window or browser frames, tokens in `references/tokens.md`) and `diagram` handles inline SVG and Markdown text diagrams (`references/types.md`, adding a `Before / after` type); both render HTML pages through `html`, which keeps the shared page rules, source check and visual reports.

@@ -231,7 +231,8 @@ hook lets the call through.
 
 A **matcher** (`when`) matches one fact; every field given must match: `tools`
 (names), `file` (regex on the project path), `cmd` (regex on the verb),
-`class` (command classes), `piped`, `skill`, `issue` (the call names an issue,
+`class` (command classes), `piped`, `skill` (loaded with the Skill tool, or by
+reading its `skills/<name>/SKILL.md`), `issue` (the call names an issue,
 like a handoff filed under one; which issue is not kept), `any` (one of
 several matchers).
 
@@ -306,8 +307,8 @@ prompt's length, never its words. Two ways to measure them, best first:
 | when you do Y, also do W (tripwire) | `alsoInSession`: one matcher per companion step |
 | never do Y (guardrail) | `never`, with `instead` |
 
-A `before` check matches the same loading the **used** count sees: a Skill
-call or a Read of the target; a matcher asking for a Read also takes a file
+A `before` check on a skill takes a Skill call or a Read of its SKILL.md (the
+**used** count also takes any other file of the skill); a matcher asking for a Read also takes a file
 printed through the shell (`cat x`, `sed -n 1,80p x`).
 
 ### How the gate runs a rule

@@ -115,6 +115,20 @@ describe("als gate", () => {
     assert.equal(hook("gate", p, pre("Edit", { file_path: `${p.dir}/docs/a.md` })), null);
   });
 
+  // An engine without a Skill tool (Antigravity) loads a skill by opening its file.
+  it("a skill read from its SKILL.md counts as loaded; another file or another skill's does not", () => {
+    const edit = (...calls) => {
+      const p = project(calls);
+      return hook("gate", p, pre("Edit", { file_path: `${p.dir}/src/a.ts` }));
+    };
+    assert.equal(edit(["Read", { file_path: ".claude/skills/tdd/SKILL.md" }]), null);
+    assert.equal(edit(["Bash", { command: "cat .claude/skills/tdd/SKILL.md" }]), null);
+    assert.ok(denied(edit(["Read", { file_path: ".claude/skills/tdd/tests.md" }])));
+    assert.ok(denied(edit(["Read", { file_path: ".claude/skills/not-tdd/SKILL.md" }])));
+    assert.ok(denied(edit(["Read", { file_path: ".claude/skills/tdd/SKILL.md" }, { is_error: true, content: "no such file" }])));
+    assert.ok(denied(edit(["Edit", { file_path: ".claude/skills/tdd/SKILL.md" }])), "editing a skill is not loading it");
+  });
+
   it("with no catalog or a broken payload it stays silent", () => {
     const p = project([]);
     fs.rmSync(path.join(p.dir, "docs"), { recursive: true });
@@ -142,6 +156,7 @@ describe("als stop", () => {
     const rework = project([edit, ["Bash", { command: "git commit -m x" }], edit]);
     assert.equal(hook("stop", rework, stop())?.decision, "block");
     assert.equal(hook("stop", project([failing, passing, ["Skill", { skill: "retro" }]]), stop()), null);
+    assert.equal(hook("stop", project([failing, passing, ["Read", { file_path: ".claude/skills/retro/SKILL.md" }]]), stop()), null);
     assert.equal(hook("stop", project([passing]), stop()), null);
     assert.equal(hook("stop", project([failing, passing]), stop({ stop_hook_active: true })), null);
   });
