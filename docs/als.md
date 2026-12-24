@@ -9,7 +9,8 @@ it into a project.
 ## Recorders
 
 Two writers produce the same lines, one append-only file per session:
-`<project>/.agent/als/events/<session id>.jsonl` (`.agent/` is gitignored).
+`<project>/.agent/als/events/<session id>.jsonl` (`.agent/` is gitignored), in the
+main checkout even for a session in a git worktree.
 
 - **Claude Code hooks**: `lib/hookRecorder.mjs`, run as `als record` from the
   project's `.claude/settings.json` (`template/claude-settings.json`) on
@@ -86,15 +87,17 @@ npx als propose <id> --kind … --situation … --target … --title … --note 
 npx als plus <id> --note …   # the same miss again
 ```
 
-`--project` (default: the current directory) is where `.agent/als/events/` and
-`.agent/sessions/` are read; `--rules` defaults to `docs/agents/rules.json`
+`--project` (default: the current directory) names the project; its
+`.agent/als/events/` and `.agent/sessions/` are read in the main checkout, also
+when it is a git worktree; `--rules` defaults to `docs/agents/rules.json`
 inside it; the page goes to `.agent/reports/als-knowledge.html`. It is
 self-contained: a browser, or a phone viewer, opens it.
 
 - `lib/facts.mjs` reads each session's facts: the recorder's file when
   there is one (with outcomes), otherwise the chat log reduced to the same
   facts (tool names, command verbs, project-relative paths; no outcomes).
-  A chat's worktree prefix is dropped, so every chat's paths line up.
+  Paths line up across checkouts (`lib/projectPath.mjs`): a file in any git
+  worktree, of the project or of a repo inside it, is the project's file.
   Each session also gets an `outcome`: `checks` (runs, how many failed, and
   whether the last one passed), `tokens` and `costUsd` summed over its turns
   (recorder only, null from a chat log), `rework` (files edited again after a
@@ -202,7 +205,8 @@ the tsyk overlay too. `als try <Tool> <arg>` is its dry run.
 `als stop` (Stop) holds the finish once, asking for `retro`, when the session
 had a check that failed and later passed, rework, or a revert, and no retro.
 Hook state (which jit rules nudged, whether the retro was asked) is per session
-under `.agent/als/hooks/`. Every hook exits quietly on bad input: a broken
+under `.agent/als/hooks/`, in the main checkout even for a session in a worktree;
+the rules are read from the session's own checkout. Every hook exits quietly on bad input: a broken
 hook lets the call through.
 
 ## The catalog

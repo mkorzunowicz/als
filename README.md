@@ -36,7 +36,7 @@ npx als record | gate | stop           # the Claude Code hooks (stdin JSON)
 | Path | What |
 |---|---|
 | `bin/als.mjs` | the command line |
-| `lib/` | recorder (`hookRecorder`, `commands`, `checkDigest`), hooks that act (`gate`, `stop`, `transcript`), analysis (`facts`, `knowledge`, `history`, `knowledgePage`, `sessionText`, `timelineText`) and catalog writes (`proposals`, `catalogText`) |
+| `lib/` | recorder (`hookRecorder`, `calls`, `projectPath`, `commands`, `checkDigest`), hooks that act (`gate`, `stop`, `transcript`), analysis (`facts`, `knowledge`, `history`, `knowledgePage`, `sessionText`, `timelineText`) and catalog writes (`proposals`, `catalogText`) |
 | `docs/als.md` | the event format, the catalog language, what each number means |
 | `ADOPT.md` | the adopting agent's steps, and upgrading |
 | `CHANGELOG.md` | what each version asks an adopted project to carry over |
