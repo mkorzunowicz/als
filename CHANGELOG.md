@@ -2,6 +2,11 @@
 
 Read by `ADOPT.md` › Upgrading: what an adopted project has to carry over.
 
+## 0.6.2
+
+- **Rules hold in worktrees.** The gate, the recorder and the map name a file by its place in the project whichever checkout it is in, read from git's own worktree pointer: a session in the main checkout editing a worktree, a session in a worktree touching the main checkout or another worktree, and worktrees of a repo nested in the project. Before, all of these passed the gate, and a guide read in another checkout did not count.
+- **One log.** Refusals, hook state and recorded events of a session in a worktree go to the main checkout's `.agent/als/`; they were written into the worktree, out of the map's sight, and went with it. The readers look there too, so `als session` works from a worktree. Refusal counts from before are too low where chats ran in worktrees. Nothing to carry over; code that imported `fileFact` (lib/calls) or `projectPath` (lib/facts) takes `projectPath` from `lib/projectPath.mjs`.
+
 ## 0.6.1
 
 - **Skills in chat logs.** A chat log's Skill call is read as the skill its target names (the tsyk overlay writes it there from its next release), so "load skill X first" rules stop counting every chat-log session as broken. Older logs left the target empty and stay unnamed. Nothing to carry over.
