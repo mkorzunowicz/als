@@ -2,6 +2,10 @@
 
 Read by `ADOPT.md` › Upgrading: what an adopted project has to carry over.
 
+## 0.9.0
+
+- **Rules see files changed by scripts.** `sed -i`, a redirect, `tee`, `cp`, `mv` and the node scripts a shell line runs (`node -e`, a heredoc, a throwaway script outside the project) are now edits of the files they change, for the gate, the recorder and the map. Rules on files saw only the Edit and Write tools, so a script passed every one of them. In-place changes match `Edit`, whole files match `Write`. Only paths the line settles count: one from a command's output, a glob or an argument is left out, and so are the project's own scripts (`npm run …`, `node scripts/x.mjs`). Expect more reminders, and higher "came up" counts from the day you upgrade: sessions recorded before kept no such files. Carry over: check your `enforced` rules on files, which now refuse scripts too; a recorder of your own adds `changesFact` (`lib/calls.mjs`) next to `readsFact`.
+
 ## 0.8.2
 
 - **A command that ran and failed still counts.** 0.8.1 left every failed call out of a `before` rule; a failed shell command is now left out only when the refusal log names it. Nothing to carry over.

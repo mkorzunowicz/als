@@ -28,11 +28,19 @@ Every line has `v` (1), `ts`, `logId`, `engine` and `model`, plus one `kind`:
 |---|---|
 | `turn.started` | `promptChars` (the length, never the text) |
 | `session` | `engineSession`: the engine's own id, e.g. the Claude transcript name |
-| `tool` | `id`, `tool`; `cmd: {class, head}` for shell commands; `file` (relative to the project, or `<outside>`); `files` (a count); `skill`; `reads`: the project files a shell line prints (`cat`, `head`, `tail`, `sed -n`, `less`, `nl`, `bat`), paths only |
+| `tool` | `id`, `tool`; `cmd: {class, head}` for shell commands; `file` (relative to the project, or `<outside>`); `files` (a count); `skill`; `reads`: the project files a shell line prints (`cat`, `head`, `tail`, `sed -n`, `less`, `nl`, `bat`); `edits`, `writes`: the project files it changes (below); paths only |
 | `tool.result` | `id`, `ok`, `exitCode`, `reason`: `exit`, `denied`, `invalid` or `error`; `check: {pass, failed, passed}` for a check |
 | `turn.completed` | `costUsd`, `contextTokens`, `isError`, `stop`; `tokens: {input, output, cacheRead, cacheWrite}` when reported |
 | `compact` | `trigger`, `preTokens`, `postTokens` |
 | `retry` | `status` |
+
+`edits` are files a shell line changes in place, `writes` those it writes
+whole: `sed -i`, `perl -i`, a redirect, `tee`, `cp`, `mv`, and the node
+scripts it runs (`node -e`, a heredoc, a script file outside the project).
+The line is read, never run (`lib/shellWrites.mjs`), and only a path it
+settles is kept: one from a command's output, a glob or an argument is
+missing. The project's own scripts are its tools, so what they write is not
+listed.
 
 `cmd.head` is the verb only (`npm run green`, `git commit`, `npx vitest`).
 Arguments are dropped, and anything shaped like a secret becomes `?`.
@@ -239,7 +247,7 @@ hook lets the call through.
 ```
 
 A **matcher** (`when`) matches one fact; every field given must match: `tools`
-(names), `file` (regex on the project path), `cmd` (regex on the verb),
+(names; `Edit` also takes a shell line's `edits`, `Write` its `writes`), `file` (regex on the project path), `cmd` (regex on the verb),
 `class` (command classes), `piped`, `skill` (loaded with the Skill tool, or by
 reading its `skills/<name>/SKILL.md`), `issue` (the call names an issue,
 like a handoff filed under one; which issue is not kept), `any` (one of

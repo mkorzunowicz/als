@@ -281,6 +281,16 @@ describe("buildKnowledge", () => {
     const edits = buildKnowledge(catalog, [{ id: "e", facts: [f("Bash", { cmd: { class: "other", head: "cat", piped: false }, reads: ["app/z.tsx"] })] }]);
     assert.equal(edits.rules.find((x) => x.id === "read-pitfalls").cameUp, 0, "a shell read is no Edit");
   });
+  it("a file changed through the shell is an edit of it: in place for Edit, whole for Write", () => {
+    const shell = (extra) => f("Bash", { cmd: { class: "other", head: "node", piped: false }, ...extra });
+    const cameUp = (fact, when) => buildKnowledge({ ...catalog, situations: [{ id: "edit-tsx", label: "x", when }, ...catalog.situations.slice(1)] }, [{ id: "s", facts: [fact] }]).rules.find((r) => r.id === "read-pitfalls").cameUp;
+    const both = { tools: ["Edit", "Write"], file: "\\.tsx$" };
+    assert.equal(cameUp(shell({ edits: ["README.md", "app/x.tsx"] }), both), 1);
+    assert.equal(cameUp(shell({ writes: ["app/x.tsx"] }), both), 1);
+    assert.equal(cameUp(shell({ edits: ["README.md"] }), both), 0);
+    assert.equal(cameUp(shell({ edits: ["app/x.tsx"] }), { ...both, tools: ["Write"] }), 0, "an edit makes no new file");
+    assert.equal(cameUp(shell({ reads: ["app/x.tsx"] }), both), 0);
+  });
   it("leaves retired rules out of the map and keeps proposals apart for the inbox", () => {
     assert.equal(rule("old-rule"), undefined);
     assert.deepEqual(k.inbox.map((r) => r.id), ["no-pipe"]);

@@ -90,7 +90,9 @@ describe("`als record`", () => {
       });
     run({ hook_event_name: "PostToolUse", tool_name: "Edit", tool_use_id: "e1", tool_input: { file_path: `${projectDir}/src/a.ts` }, tool_response: {} });
     run({ hook_event_name: "PostToolUse", tool_name: "Bash", tool_use_id: "b1", tool_input: { command: "npm test" }, tool_response: { stdout: "# pass 3\n# fail 1\n" } });
+    run({ hook_event_name: "PostToolUse", tool_name: "Bash", tool_use_id: "b2", cwd: path.join(projectDir, "src"), tool_input: { command: "sed -i 's/a/b/' a.ts; echo x > new.ts" }, tool_response: {} });
     const [s] = readSessions({ projectDir });
+    assert.deepEqual([s.facts[2].edits, s.facts[2].writes], [["src/a.ts"], ["src/new.ts"]], "files changed through the shell");
     assert.equal(s.id, "s9");
     assert.deepEqual(s.outcome.checks, { runs: 1, failed: 1, last: "fail" });
   });

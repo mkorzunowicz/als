@@ -196,3 +196,32 @@ describe("skills the user starts", () => {
     assert.equal(hook("stop", p, { hook_event_name: "Stop", stop_hook_active: false }), null);
   });
 });
+
+describe("a file changed through the shell", () => {
+  const ran = (p, command, cwd = p.dir) =>
+    hook("gate", p, { ...pre("Bash", { command }), cwd })?.hookSpecificOutput.permissionDecisionReason ?? null;
+
+  it("meets the same rule as the Edit tool", () => {
+    const p = project([]);
+    assert.match(ran(p, "sed -i 's/a/b/' src/x.ts"), /tdd-first/);
+    assert.match(ran(p, "node -e 'fs.writeFileSync(\"src/x.ts\", \"\")'"), /tdd-first/);
+    assert.equal(ran(p, "grep -n a src/x.ts"), null);
+    assert.equal(ran(project([["Skill", { skill: "tdd" }]]), "sed -i 's/a/b/' src/x.ts"), null);
+  });
+  it("counts as the earlier edit a rule asks for", () => {
+    const p = project([["Bash", { command: "sed -i 's/a/b/' CHANGELOG.md" }]]);
+    const rules = { situations: [{ id: "release", label: "Release", when: { cmd: "^npm run release$" } }], rules: [{ id: "changelog-first", kind: "tripwire", level: "enforced", status: "active", title: "Write the changelog first", situation: "release", target: "CHANGELOG.md", check: { before: { tools: ["Edit"], file: "^CHANGELOG\\.md$" } } }] };
+    fs.writeFileSync(path.join(p.dir, "docs/agents/rules.json"), JSON.stringify(rules));
+    assert.equal(ran(p, "npm run release"), null);
+    fs.writeFileSync(p.transcript, "");
+    assert.match(ran(p, "npm run release"), /changelog-first/);
+  });
+  it("starts from the folder the call runs in, and opens a script left outside the project", () => {
+    const p = project([]);
+    fs.mkdirSync(path.join(p.dir, "src"));
+    assert.match(ran(p, "sed -i 's/a/b/' x.ts", path.join(p.dir, "src")), /tdd-first/);
+    const script = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "als-s-")), "e.mjs");
+    fs.writeFileSync(script, 'fs.writeFileSync("src/x.ts", "")');
+    assert.match(ran(p, `node ${script}`), /tdd-first/);
+  });
+});
