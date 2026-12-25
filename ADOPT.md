@@ -77,7 +77,7 @@ Commit in three commits (hooks and skills; guides and checks; AGENTS.md and cata
 
 1. **Skills**: for each row, `diff` the project's copy against `<als>/skills/<name>`. `changed: no` takes the new version whole; a changed one gets the upstream change carried in by hand. New skills in the kit: copy them and give each a route. Removed ones: remove them. Bump the rows.
 2. **Hooks**: merge new entries from `<als>/template/claude-settings.json`.
-3. **Catalog**: add the template's new situations and rules that fit (keep the project's levels and matchers); a rule whose target skill was removed moves to the replacement or is retired.
+3. **Catalog**: add the template's new situations, rules and top-level keys that fit (keep the project's levels and matchers); a rule whose target skill was removed moves to the replacement or is retired.
 4. **AGENTS.md**: the template's new tripwires, merged into the project's wording; each "do NOT" / "never" line rewritten as its positive action plus a guardrail rule (see *Write every rule as the action to take* in step 5 above).
 5. Step 6 again for every rule you added or changed.
 

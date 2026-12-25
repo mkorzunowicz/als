@@ -61,7 +61,8 @@ Things to know when reading Claude data:
 
 `cmd.piped` is true when the line's status went through a single `|` outside
 quotes and without `pipefail`: then a failing `npm test | tail` reads as `ok`,
-so treat a piped check's exit status as unknown.
+so treat a piped check's exit status as unknown, unless the project's catalog
+has `keepCheckStatus` (Levels that act, below).
 
 `check` is how a check went, read from what it printed, so a pipe does not
 hide it. It is written for a `test`, `typecheck`, `lint` or `check` command
@@ -202,6 +203,13 @@ matches) and `never` (the situation itself); `alsoInSession` stays with the
 map. It reads the session from Claude Code's transcript, so it works under
 the tsyk overlay too. `als try <Tool> <arg>` is its dry run.
 
+With `"keepCheckStatus": true` at the top of the catalog, the gate also changes
+a check piped into filters so it ends with the check's own status:
+`npm test | tail -5` runs as `npm test | tail -5; (exit ${PIPESTATUS[0]})`
+(`lib/checkStatus.mjs`). It approves nothing: the permission prompt still comes.
+The session's record keeps the command the agent wrote, so `piped` stays true.
+A rule against piped checks would refuse the call first: use one or the other.
+
 `als stop` (Stop) holds the finish once, asking for `retro`, when the session
 had a check that failed and later passed, rework, or a revert, and no retro.
 Hook state (which jit rules nudged, whether the retro was asked) is per session
@@ -214,6 +222,7 @@ hook lets the call through.
 ```jsonc
 {
   "version": 1,
+  "keepCheckStatus": true,   // optional: a piped check ends with its own status
   "situations": [
     { "id": "edit-tsx", "label": "Edit a .tsx file",
       "when": { "tools": ["Edit", "Write"], "file": "\\.tsx$" } },  // null: not measurable yet

@@ -2,6 +2,10 @@
 
 Read by `ADOPT.md` › Upgrading: what an adopted project has to carry over.
 
+## 0.8.0
+
+- **Piped checks keep their status.** With `"keepCheckStatus": true` at the top of the catalog, `als gate` changes a check piped into filters (`npm test | tail`) so the line ends with the check's own status, printing the same; it reported the filter's, and a failure read as a success. Plain lines only: a loop, a group, a substitution, a watcher or a check behind `||` is left as it was. The hook approves nothing, so the permission prompt still comes, for the changed command. A failing check no longer carries its `cd` to the next call, as when it runs unpiped. Carry over: add the key to your catalog, and retire a rule against piped checks (the template's `unpiped-checks`), which would refuse the call first; a permission rule with a pattern (`Bash(npm test:*)`) asks again for a changed line, a plain `Bash` rule does not.
+
 ## 0.7.1
 
 - **A skill read is a skill loaded.** A `skill` matcher also takes a Read (or a `cat`) of `skills/<name>/SKILL.md`: engines without a Skill tool load skills that way, and were counted as skipping them. "Load skill X first" rules show more sessions following, also for sessions already recorded. Nothing to carry over; an `any` that listed the SKILL.md next to the skill can go.

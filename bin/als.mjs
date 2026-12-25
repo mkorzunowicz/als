@@ -22,7 +22,7 @@
 //       before against after the latest change. The map's cards show the same.
 //   als try <Tool> <path or command>
 //       A dry run of the gate for one call, at the start of a session: which
-//       rule would stop it, or "passes". How adoption proves its wiring.
+//       rule would stop it, or "passes" (and what a changed command runs as). How adoption proves its wiring.
 //   als session [<id>]
 //       One session (the latest by default) as a numbered timeline with its
 //       outcome: what the retro skill reads.
@@ -52,7 +52,7 @@ import { DAY } from "../lib/format.mjs";
 import { gateDecision } from "../lib/gate.mjs";
 import { ruleChanges } from "../lib/history.mjs";
 import { recordHook } from "../lib/hookRecorder.mjs";
-import { CATALOG, runGate, runStop } from "../lib/hooks.mjs";
+import { CATALOG, checkStatusAnswer, runGate, runStop } from "../lib/hooks.mjs";
 import { buildKnowledge, setRuleStatus } from "../lib/knowledge.mjs";
 import { renderKnowledgePage } from "../lib/knowledgePage.mjs";
 import { plusRule, proposeRule, reviewList } from "../lib/proposals.mjs";
@@ -148,7 +148,8 @@ function main() {
     const input = tool === "Bash" ? { command: arg } : tool === "Skill" ? { skill: arg } : { file_path: path.resolve(opts.project, arg) };
     const catalog = JSON.parse(fs.readFileSync(opts.rules, "utf8"));
     const d = gateDecision({ catalog, facts: [], pending: callFact(tool, input, opts.project), nudged: new Set() });
-    console.log(d ? `${d.rule} (${d.level}): ${d.reason}` : `${tool} ${arg}: passes`);
+    const changed = checkStatusAnswer({ tool_name: tool, tool_input: input }, catalog)?.hookSpecificOutput.updatedInput.command;
+    console.log(d ? `${d.rule} (${d.level}): ${d.reason}` : `${tool} ${arg}: passes${changed ? `; runs as: ${changed}` : ""}`);
     return;
   }
   if (opts.command === "session") {
