@@ -182,6 +182,8 @@ describe("a hook must answer quickly, and always", () => {
     "open templates": `node - <<'E'\nfs.writeFileSync("a",1);${"`${".repeat(50_000)}\nE`,
     "a long path": `echo > ${"a/".repeat(20_000)}b`,
     "a comment in a function's head": `node - <<'E'\nfs.writeFileSync("a", 1); function /*${"x".repeat(50_000)}*/ (a) {}\nE`,
+    "very many bangs": `${"! ".repeat(50_000)}>a`,
+    "a long variable used very often": `X=${"a".repeat(990)}; node - <<E\nfs.writeFileSync(1);${"$X".repeat(100_000)}\nE`,
     "nested groups": "{ ( if ".repeat(10_000),
     "very many names": Array.from({ length: 8000 }, (_, i) => `v${i}=1 && x`).join("; "),
     "open quotes and substitutions": "$(\"".repeat(20_000),
@@ -221,6 +223,11 @@ describe("shellWrites: groups, loops and chains", () => {
     "the home folder in a variable": ["OUT=~/notes; echo > $OUT/a.md; export P=~/a.md; echo > $P", NOTHING],
     "a script that moves": [`node -e "process.chdir('/tmp/x'); require('fs').writeFileSync('a.md', 1)"`, NOTHING],
     "a heredoc the shell fills in": ["N=a; node - <<E\nrequire('fs').writeFileSync('docs/$N.md', '$(date)'); require('fs').writeFileSync('$Q.md', 1)\nE", writes("docs/a.md")],
+    "a comment in a substitution": ["X=$(\n# don't\nls)\ngit commit -m 'a) b > c.md'", NOTHING],
+    "a property given a new value": [`node -e "const o = { p: 'a.md' }; o.p = '/tmp/x'; fs.writeFileSync(o.p, 1)"`, NOTHING],
+    "nothing past an exit": ["f() { return; echo > a.md; }; f; echo > b.md; exit 0; echo > a.md", writes("b.md")],
+    "a function's arguments": ['f() { local p=$2; sed -i s/a/b/ "$1" $p; }; f a.md b.md; f c.md; echo > "$1"', edits("a.md", "b.md", "c.md")],
+    "a copy into a folder the line made": ["mkdir -p docs/new && cp /tmp/a.md docs/new", writes("docs/new/a.md")],
     "a script on /dev/stdin": ["node /dev/stdin <<'E'\nrequire('fs').writeFileSync('a.md', 1)\nE", writes("a.md")],
   };
   for (const [what, [command, want]] of Object.entries(cases)) it(what, () => assert.deepEqual(sorted(changed(command)), sorted(want)));
