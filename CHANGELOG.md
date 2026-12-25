@@ -2,6 +2,10 @@
 
 Read by `ADOPT.md` › Upgrading: what an adopted project has to carry over.
 
+## 0.8.1
+
+- **Doing what a reminder says counts as following it.** A `before` rule ("read X before Y") is judged on calls that went through. A call the gate refused, followed by the guide and a retry, was counted as a break, so moving a rule to `jit` could make it look worse. Applies to recorded sessions too. Nothing to carry over.
+
 ## 0.8.0
 
 - **Piped checks keep their status.** With `"keepCheckStatus": true` at the top of the catalog, `als gate` changes a check piped into filters (`npm test | tail`) so the line ends with the check's own status, printing the same; it reported the filter's, and a failure read as a success. Plain lines only: a loop, a group, a substitution, a watcher or a check behind `||` is left as it was. The hook approves nothing, so the permission prompt still comes, for the changed command. A failing check no longer carries its `cd` to the next call, as when it runs unpiped. Carry over: add the key to your catalog, and retire a rule against piped checks (the template's `unpiped-checks`), which would refuse the call first; a permission rule with a pattern (`Bash(npm test:*)`) asks again for a changed line, a plain `Bash` rule does not.

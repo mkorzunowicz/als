@@ -221,6 +221,15 @@ describe("buildKnowledge", () => {
   it("a guide is followed only when its doc was read before the situation first came up", () => {
     assert.deepEqual(pick(rule("read-pitfalls")), { cameUp: 2, followed: 1, broken: 1, health: "err" });
   });
+  it("a call the gate refused is not the breach: the guide read before the retry counts", () => {
+    const refused = f("Edit", { file: "app/x.tsx", ok: false });
+    const read = f("Read", { file: "docs/agents/ui-pitfalls.md", ok: true });
+    const edit = f("Edit", { file: "app/x.tsx", ok: true });
+    const judged = (...facts) => pick(buildKnowledge(catalog, [{ id: "s", facts }]).rules.find((r) => r.id === "read-pitfalls"));
+    assert.deepEqual(judged(refused, read, edit), { cameUp: 1, followed: 1, broken: 0, health: "ok" });
+    assert.deepEqual(judged(refused, edit), { cameUp: 1, followed: 0, broken: 1, health: "err" });
+    assert.deepEqual(judged(refused), { cameUp: 0, followed: 0, broken: 0, health: "idle" });
+  });
   it("a tripwire's `not` breaks the session where a forbidden command ran", () => {
     assert.deepEqual(pick(rule("git-wrapper")), { cameUp: 2, followed: 1, broken: 1, health: "err" });
   });
