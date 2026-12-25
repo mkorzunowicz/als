@@ -11,7 +11,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 
-import { callFact, changesFact } from "../lib/calls.mjs";
+import { callFact, changesFact, followShell } from "../lib/calls.mjs";
 
 const changed = (command, opts) => {
   const { edits = [], writes = [] } = callFact("Bash", { command }, "/p", 0, opts);
@@ -255,5 +255,20 @@ describe("changesFact: the file system around a line", () => {
     const start = performance.now();
     fact(`for a in ${Array.from({ length: 50 }, (_, i) => `d${i}`).join(" ")}; do sed -i s/a/b/ ${Array.from({ length: 3000 }, (_, i) => `$a/f${i}`).join(" ")}; done`);
     assert.ok(performance.now() - start < 600);
+  });
+});
+
+describe("followShell", () => {
+  it("keeps a cd for the next call, but not one that failed or left the project", () => {
+    const shell = followShell("/p");
+    assert.deepEqual(shell.changes("cd docs && ls"), {});
+    assert.deepEqual(shell.changes("echo > a.md"), { writes: ["docs/a.md"] });
+    shell.changes("cd deeper && false");
+    shell.failed();
+    assert.deepEqual(shell.changes("echo > a.md"), { writes: ["docs/a.md"] });
+    shell.changes("cd /tmp/x");
+    assert.deepEqual(shell.changes("echo > a.md"), { writes: ["a.md"] });
+    shell.changes("cd $(somewhere)");
+    assert.deepEqual(shell.changes("echo > a.md; cd /p/docs; echo > b.md"), { writes: ["docs/b.md"] });
   });
 });
