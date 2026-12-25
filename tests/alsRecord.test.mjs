@@ -91,7 +91,12 @@ describe("`als record`", () => {
     run({ hook_event_name: "PostToolUse", tool_name: "Edit", tool_use_id: "e1", tool_input: { file_path: `${projectDir}/src/a.ts` }, tool_response: {} });
     run({ hook_event_name: "PostToolUse", tool_name: "Bash", tool_use_id: "b1", tool_input: { command: "npm test" }, tool_response: { stdout: "# pass 3\n# fail 1\n" } });
     run({ hook_event_name: "PostToolUse", tool_name: "Bash", tool_use_id: "b2", cwd: path.join(projectDir, "src"), tool_input: { command: "sed -i 's/a/b/' a.ts; echo x > new.ts" }, tool_response: {} });
+    // The payload comes after the call, so its cwd is where the line's own cd ended up.
+    run({ hook_event_name: "PostToolUse", tool_name: "Bash", tool_use_id: "b3", cwd: path.join(projectDir, "src"), tool_input: { command: "cd src && sed -i 's/a/b/' a.ts" }, tool_response: {} });
+    run({ hook_event_name: "PostToolUse", tool_name: "Bash", tool_use_id: "b4", cwd: path.join(projectDir, "src"), tool_input: { command: `cd ${projectDir}/src && sed -i 's/a/b/' a.ts` }, tool_response: {} });
     const [s] = readSessions({ projectDir });
+    assert.equal(s.facts[3].edits, undefined, "a start it can't know is left out");
+    assert.deepEqual(s.facts[4].edits, ["src/a.ts"]);
     assert.deepEqual([s.facts[2].edits, s.facts[2].writes], [["src/a.ts"], ["src/new.ts"]], "files changed through the shell");
     assert.equal(s.id, "s9");
     assert.deepEqual(s.outcome.checks, { runs: 1, failed: 1, last: "fail" });
@@ -116,12 +121,14 @@ describe("`als session`", () => {
     run("new", { hook_event_name: "PostToolUse", tool_name: "Skill", tool_use_id: "k", tool_input: { skill: "tdd" }, tool_response: {} });
     run("new", { hook_event_name: "PostToolUse", tool_name: "Edit", tool_use_id: "e", tool_input: { file_path: "src/a.ts" }, tool_response: {} });
     run("new", { hook_event_name: "PostToolUseFailure", tool_name: "Bash", tool_use_id: "b", tool_input: { command: "npm test" }, error: "Exit code 1\n# pass 3\n# fail 1\n" });
+    run("new", { hook_event_name: "PostToolUse", tool_name: "Bash", tool_use_id: "s", tool_input: { command: "sed -i s/a/b/ src/a.ts" }, tool_response: {} });
     const out = execFileSync(process.execPath, [path.join(here, "../bin/als.mjs"), "session", "--project", projectDir], { encoding: "utf8" });
     assert.match(out, /session new/);
     assert.match(out, /1\s+Skill\s+tdd/);
     assert.match(out, /2\s+Edit\s+src\/a\.ts/);
     assert.match(out, /3\s+Bash\s+npm test\s+failed.*1 failed/);
     assert.match(out, /checks: 1 run, 1 failed/);
+    assert.match(out, /4\s+Bash\s+sed\s+changes src\/a\.ts/);
     assert.doesNotMatch(out, /README/);
     const old = execFileSync(process.execPath, [path.join(here, "../bin/als.mjs"), "session", "old", "--project", projectDir], { encoding: "utf8" });
     assert.match(old, /Read\s+README\.md/);

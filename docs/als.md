@@ -109,8 +109,9 @@ self-contained: a browser, or a phone viewer, opens it.
   worktree, of the project or of a repo inside it, is the project's file.
   Each session also gets an `outcome`: `checks` (runs, how many failed, and
   whether the last one passed), `tokens` and `costUsd` summed over its turns
-  (recorder only, null from a chat log), `rework` (files edited again after a
-  commit in the same session) and `reverts` (`git revert`, `restore`,
+  (recorder only, null from a chat log), `rework` (files edited again with
+  the edit tools after a commit in the same session; edits by a script are
+  not counted yet) and `reverts` (`git revert`, `restore`,
   `reset`). A commit is the commit or publish tool, `git commit`, or the
   `npm run git` wrapper, whose verb is not kept, so a push counts too.
 - `lib/knowledge.mjs` measures the catalog against them, and splits

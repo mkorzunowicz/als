@@ -290,6 +290,11 @@ describe("buildKnowledge", () => {
     assert.equal(cameUp(shell({ edits: ["README.md"] }), both), 0);
     assert.equal(cameUp(shell({ edits: ["app/x.tsx"] }), { ...both, tools: ["Write"] }), 0, "an edit makes no new file");
     assert.equal(cameUp(shell({ reads: ["app/x.tsx"] }), both), 0);
+    assert.equal(cameUp(shell({ edits: ["app/x.tsx"] }), { file: "\\.tsx$" }), 1, "a matcher on the file alone");
+    const never = { ...catalog, rules: [{ ...catalog.rules[0], check: { never: true } }] };
+    const breaches = (fact) => buildKnowledge(never, [{ id: "s", facts: [fact] }]).rules[0].broken;
+    assert.equal(breaches(shell({ edits: ["app/x.tsx"], ok: false })), 1, "the edit happened, whatever failed after it");
+    assert.equal(breaches(f("Edit", { file: "app/x.tsx", ok: false })), 0);
   });
   it("leaves retired rules out of the map and keeps proposals apart for the inbox", () => {
     assert.equal(rule("old-rule"), undefined);
