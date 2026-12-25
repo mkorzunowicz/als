@@ -117,8 +117,8 @@ self-contained: a browser, or a phone viewer, opens it.
 A rule whose check is `never` is a **guardrail**: the situation coming up is
 the breach, so it has no follow rate. At `enforced`, `als gate` refuses the
 call and the rule's `instead` says what to do; every refusal of any gated
-rule is logged to `.agent/als/refusals.jsonl` (a recorder
-sees at most a call that failed, not why). The map shows a guardrail as refusals and breaches
+rule is logged to `.agent/als/refusals.jsonl` (a recorder sees at most a call
+that failed, not why). The map shows a guardrail as refusals and breaches
 ("refused 3 times in 2 sessions; got through 0 times"), `ok` while nothing
 got through. A rising refusal count says the positive guidance for that
 moment needs work; a breach says the guardrail has a hole.
@@ -249,7 +249,7 @@ A **check** says when a session followed the rule:
 
 | check | followed when |
 |---|---|
-| `before: <matcher>` | something matching came earlier than the situation's first occurrence |
+| `before: <matcher>` | something matching came earlier than the situation's first call that went through (one the gate refused doesn't count) |
 | `not: <matcher>` | no occurrence of the situation matches |
 | `alsoInSession: [<matcher>…]` | each matcher matches somewhere in the same session |
 | `never: true` | the situation never comes up (coming up is the breach) |

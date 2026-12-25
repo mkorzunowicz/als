@@ -2,6 +2,10 @@
 
 Read by `ADOPT.md` › Upgrading: what an adopted project has to carry over.
 
+## 0.8.2
+
+- **A command that ran and failed still counts.** 0.8.1 left every failed call out of a `before` rule; a failed shell command is now left out only when the refusal log names it. Nothing to carry over.
+
 ## 0.8.1
 
 - **Doing what a reminder says counts as following it.** A `before` rule ("read X before Y") is judged on calls that went through. A call the gate refused, followed by the guide and a retry, was counted as a break, so moving a rule to `jit` could make it look worse. Applies to recorded sessions too. Nothing to carry over.

@@ -230,6 +230,16 @@ describe("buildKnowledge", () => {
     assert.deepEqual(judged(refused, edit), { cameUp: 1, followed: 0, broken: 1, health: "err" });
     assert.deepEqual(judged(refused), { cameUp: 0, followed: 0, broken: 0, health: "idle" });
   });
+  it("a command that ran and failed is judged; one the gate refused is not", () => {
+    const deploys = { situations: [{ id: "deploy", label: "Deploy", when: { cmd: "^npm run deploy$" } }], rules: [{ id: "read-deploying", kind: "guide", title: "Read deploying.md", level: "jit", status: "active", situation: "deploy", target: "docs/deploying.md", check: { before: { tools: ["Read"], file: "deploying\\.md$" } } }] };
+    const failed = f("Bash", { ts: 1_000_000, cmd: { class: "other", head: "npm run deploy", piped: false }, ok: false });
+    const read = f("Read", { ts: 1_010_000, file: "docs/deploying.md", ok: true });
+    const again = { ...failed, ts: 1_020_000, ok: true };
+    const judged = (refusals) => pick(buildKnowledge(deploys, [{ id: "s", facts: [failed, read, again] }], { refusals }).rules[0]);
+    assert.deepEqual(judged([]), { cameUp: 1, followed: 0, broken: 1, health: "err" });
+    assert.deepEqual(judged([{ ts: 1_000_200, session: "other-id", rule: "read-deploying", level: "jit" }]), { cameUp: 1, followed: 1, broken: 0, health: "ok" });
+    assert.deepEqual(judged([{ ts: 1_000_200, session: "other-id", rule: "another-rule", level: "jit" }]), { cameUp: 1, followed: 0, broken: 1, health: "err" });
+  });
   it("a tripwire's `not` breaks the session where a forbidden command ran", () => {
     assert.deepEqual(pick(rule("git-wrapper")), { cameUp: 2, followed: 1, broken: 1, health: "err" });
   });
